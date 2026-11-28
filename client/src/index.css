@@ -100,3 +100,10 @@
     transform: translateX(100%);
   }
 }
+
+@keyframes ping-slow {
+  75%, 100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}

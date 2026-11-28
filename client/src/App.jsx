@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, Suspense, lazy } from "react";
 import { Routes, Route, Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Search,
@@ -9,6 +9,7 @@ import {
   Mail,
   Clock,
   ChevronRight,
+  ArrowUp,
 } from "lucide-react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { CartProvider, useCart } from "./context/CartContext";
@@ -16,42 +17,59 @@ import { WishlistProvider, useWishlist } from "./context/WishlistContext";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import AdminRoute from "./routes/AdminRoute";
 
-// Pages
-import LoginPage from "./pages/LoginPage";
-import SignupPage from "./pages/SignupPage";
-import ForgotPasswordPage from "./pages/ForgotPasswordPage";
-import ResetPasswordPage from "./pages/ResetPasswordPage";
-import ProfilePage from "./pages/ProfilePage";
-import ShopPage from "./pages/ShopPage";
-import ProductDetailPage from "./pages/ProductDetailPage";
-import CartPage from "./pages/CartPage";
-import WishlistPage from "./pages/WishlistPage";
-import NotFoundPage from "./pages/NotFoundPage";
-import CheckoutPage from "./pages/CheckoutPage";
-import OrderSuccessPage from "./pages/OrderSuccessPage";
-import OrdersPage from "./pages/OrdersPage";
-import OrderDetailPage from "./pages/OrderDetailPage";
-import TrackOrderPage from "./pages/TrackOrderPage";
-import BlogListPage from "./pages/BlogListPage";
-import BlogPostPage from "./pages/BlogPostPage";
-import OurStoryPage from "./pages/OurStoryPage";
-import ContactPage from "./pages/ContactPage";
-import PolicyPage from "./pages/PolicyPage";
+// ── Eagerly loaded: shell (home + tiny utilities) ──
 import HomePage from "./pages/HomePage";
 
-// Admin Pages
-import AdminLayout from "./layouts/AdminLayout";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminProducts from "./pages/admin/AdminProducts";
-import AdminProductEdit from "./pages/admin/AdminProductEdit";
-import AdminOrders from "./pages/admin/AdminOrders";
-import AdminUsers from "./pages/admin/AdminUsers";
-import AdminCoupons from "./pages/admin/AdminCoupons";
+// ── Lazy-loaded: all other customer pages ──
+const LoginPage          = lazy(() => import("./pages/LoginPage"));
+const SignupPage         = lazy(() => import("./pages/SignupPage"));
+const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
+const ResetPasswordPage  = lazy(() => import("./pages/ResetPasswordPage"));
+const ProfilePage        = lazy(() => import("./pages/ProfilePage"));
+const ShopPage           = lazy(() => import("./pages/ShopPage"));
+const ProductDetailPage  = lazy(() => import("./pages/ProductDetailPage"));
+const CartPage           = lazy(() => import("./pages/CartPage"));
+const WishlistPage       = lazy(() => import("./pages/WishlistPage"));
+const NotFoundPage       = lazy(() => import("./pages/NotFoundPage"));
+const CheckoutPage       = lazy(() => import("./pages/CheckoutPage"));
+const OrderSuccessPage   = lazy(() => import("./pages/OrderSuccessPage"));
+const OrdersPage         = lazy(() => import("./pages/OrdersPage"));
+const OrderDetailPage    = lazy(() => import("./pages/OrderDetailPage"));
+const TrackOrderPage     = lazy(() => import("./pages/TrackOrderPage"));
+const BlogListPage       = lazy(() => import("./pages/BlogListPage"));
+const BlogPostPage       = lazy(() => import("./pages/BlogPostPage"));
+const OurStoryPage       = lazy(() => import("./pages/OurStoryPage"));
+const ContactPage        = lazy(() => import("./pages/ContactPage"));
+const PolicyPage         = lazy(() => import("./pages/PolicyPage"));
+
+// ── Lazy-loaded: admin bundle ──
+const AdminLayout        = lazy(() => import("./layouts/AdminLayout"));
+const AdminDashboard     = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminProducts      = lazy(() => import("./pages/admin/AdminProducts"));
+const AdminProductEdit   = lazy(() => import("./pages/admin/AdminProductEdit"));
+const AdminOrders        = lazy(() => import("./pages/admin/AdminOrders"));
+const AdminUsers         = lazy(() => import("./pages/admin/AdminUsers"));
+const AdminCoupons       = lazy(() => import("./pages/admin/AdminCoupons"));
+
+// Brand WhatsApp number (digits only for wa.me link)
+const WHATSAPP_NUMBER = "919220722844";
+const WHATSAPP_PREFILL = "Hi Retro Poshak! I'd like to know more.";
+
+/** Lightweight route fallback — shown while a lazy page chunk loads. */
+function RouteFallback() {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center bg-[#F7F3EC]">
+      <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[#b33a3a]" />
+    </div>
+  );
+}
 
 export default function App() {
   const location = useLocation();
-  
-  const isAuthPage = ["/login", "/signup", "/forgot-password", "/reset-password"].some((p) => location.pathname.startsWith(p));
+
+  const isAuthPage = ["/login", "/signup", "/forgot-password", "/reset-password"].some((p) =>
+    location.pathname.startsWith(p)
+  );
   const isAdminPage = location.pathname.startsWith("/admin");
 
   return (
@@ -61,46 +79,129 @@ export default function App() {
           <div className="min-h-dvh flex flex-col bg-[#F7F3EC]">
             {!isAuthPage && !isAdminPage && <Navbar />}
             <main className="flex-1">
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/shop" element={<ShopPage />} />
-                <Route path="/shop/:slug" element={<ProductDetailPage />} />
-                <Route path="/cart" element={<CartPage />} />
-                <Route path="/wishlist" element={<WishlistPage />} />
-                <Route path="/track-order" element={<TrackOrderPage />} />
-                <Route path="/blog" element={<BlogListPage />} />
-                <Route path="/blog/:slug" element={<BlogPostPage />} />
-                <Route path="/our-story" element={<OurStoryPage />} />
-                <Route path="/contact" element={<ContactPage />} />
-                <Route path="/policies/:slug" element={<PolicyPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/signup" element={<SignupPage />} />
-                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
-                
-                <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-                <Route path="/checkout" element={<ProtectedRoute><CheckoutPage /></ProtectedRoute>} />
-                <Route path="/order-success/:orderId" element={<ProtectedRoute><OrderSuccessPage /></ProtectedRoute>} />
-                <Route path="/orders" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
-                <Route path="/orders/:orderId" element={<ProtectedRoute><OrderDetailPage /></ProtectedRoute>} />
+              <Suspense fallback={<RouteFallback />}>
+                <Routes>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/shop" element={<ShopPage />} />
+                  <Route path="/shop/:slug" element={<ProductDetailPage />} />
+                  <Route path="/cart" element={<CartPage />} />
+                  <Route path="/wishlist" element={<WishlistPage />} />
+                  <Route path="/track-order" element={<TrackOrderPage />} />
+                  <Route path="/blog" element={<BlogListPage />} />
+                  <Route path="/blog/:slug" element={<BlogPostPage />} />
+                  <Route path="/our-story" element={<OurStoryPage />} />
+                  <Route path="/contact" element={<ContactPage />} />
+                  <Route path="/policies/:slug" element={<PolicyPage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/signup" element={<SignupPage />} />
+                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
 
-                <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
-                  <Route index element={<AdminDashboard />} />
-                  <Route path="products" element={<AdminProducts />} />
-                  <Route path="products/:id" element={<AdminProductEdit />} />
-                  <Route path="orders" element={<AdminOrders />} />
-                  <Route path="users" element={<AdminUsers />} />
-                  <Route path="coupons" element={<AdminCoupons />} />
-                </Route>
+                  <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+                  <Route path="/checkout" element={<ProtectedRoute><CheckoutPage /></ProtectedRoute>} />
+                  <Route path="/order-success/:orderId" element={<ProtectedRoute><OrderSuccessPage /></ProtectedRoute>} />
+                  <Route path="/orders" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
+                  <Route path="/orders/:orderId" element={<ProtectedRoute><OrderDetailPage /></ProtectedRoute>} />
 
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
+                  <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
+                    <Route index element={<AdminDashboard />} />
+                    <Route path="products" element={<AdminProducts />} />
+                    <Route path="products/:id" element={<AdminProductEdit />} />
+                    <Route path="orders" element={<AdminOrders />} />
+                    <Route path="users" element={<AdminUsers />} />
+                    <Route path="coupons" element={<AdminCoupons />} />
+                  </Route>
+
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </Suspense>
             </main>
             {!isAuthPage && !isAdminPage && <Footer />}
+
+            {/* Global floating widgets — visible on every non-auth / non-admin page */}
+            {!isAuthPage && !isAdminPage && <FloatingWidgets />}
           </div>
         </WishlistProvider>
       </CartProvider>
     </AuthProvider>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   GLOBAL FLOATING WIDGETS
+   - WhatsApp chat button (bottom-right, always visible)
+   - Scroll-to-top button (bottom-right, appears after scrolling)
+   ═══════════════════════════════════════════════════════════════════ */
+function FloatingWidgets() {
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowScrollTop(window.scrollY > 300);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll(); // set initial state
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const whatsappHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+    WHATSAPP_PREFILL
+  )}`;
+
+  return (
+    <div className="fixed bottom-5 right-5 z-[100] flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
+      {/* Scroll-to-top button — appears after scrolling down */}
+      <button
+        type="button"
+        onClick={scrollToTop}
+        aria-label="Scroll to top"
+        title="Scroll to top"
+        className={`group flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full
+          bg-[#1A1715] text-[#C8A97E] shadow-lg border border-[#C8A97E]/30
+          hover:bg-[#C8A97E] hover:text-[#1A1715] hover:scale-110
+          transition-all duration-300 ${
+            showScrollTop
+              ? "opacity-100 translate-y-0 pointer-events-auto"
+              : "opacity-0 translate-y-4 pointer-events-none"
+          }`}
+      >
+        <ArrowUp size={20} strokeWidth={2} className="group-hover:-translate-y-0.5 transition-transform" />
+      </button>
+
+      {/* WhatsApp chat button — always visible */}
+      <a
+        href={whatsappHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat with us on WhatsApp"
+        title="Chat on WhatsApp"
+        className="group relative flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full
+          bg-[#25D366] text-white shadow-[0_8px_24px_rgba(37,211,102,0.45)]
+          hover:bg-[#1ebe5b] hover:scale-110 transition-all duration-300"
+      >
+        {/* Pulsing ring */}
+        <span className="absolute inset-0 rounded-full bg-[#25D366] opacity-60 animate-ping" aria-hidden="true" />
+        {/* WhatsApp glyph */}
+        <svg
+          width="30"
+          height="30"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+          className="relative z-10"
+        >
+          <path d="M20.52 3.48A11.94 11.94 0 0 0 12.04 0C5.5 0 .2 5.3.2 11.84c0 2.09.55 4.13 1.6 5.93L0 24l6.4-1.68a11.83 11.83 0 0 0 5.64 1.44h.01c6.54 0 11.84-5.3 11.84-11.84 0-3.16-1.23-6.13-3.37-8.44ZM12.05 21.5h-.01a9.65 9.65 0 0 1-4.92-1.35l-.35-.21-3.8 1 1.02-3.7-.23-.38a9.62 9.62 0 0 1-1.48-5.13c0-5.32 4.33-9.65 9.66-9.65 2.58 0 5 1 6.82 2.83a9.58 9.58 0 0 1 2.83 6.83c0 5.33-4.33 9.76-9.54 9.76Zm5.3-7.22c-.29-.15-1.71-.84-1.98-.94-.27-.1-.46-.15-.66.15-.19.29-.75.94-.92 1.13-.17.19-.34.21-.63.07-.29-.15-1.22-.45-2.32-1.43-.86-.77-1.44-1.71-1.61-2-.17-.29-.02-.45.13-.6.13-.13.29-.34.44-.51.15-.17.19-.29.29-.48.1-.19.05-.36-.02-.51-.07-.15-.66-1.59-.9-2.18-.24-.57-.48-.49-.66-.5l-.56-.01c-.19 0-.51.07-.78.36-.27.29-1.02 1-1.02 2.43 0 1.43 1.04 2.82 1.19 3.01.15.19 2.05 3.13 4.97 4.39.69.3 1.24.48 1.66.61.7.22 1.33.19 1.83.12.56-.08 1.71-.7 1.95-1.37.24-.67.24-1.25.17-1.37-.07-.12-.27-.19-.56-.34Z" />
+        </svg>
+        {/* Tooltip on hover */}
+        <span className="absolute right-full mr-3 whitespace-nowrap rounded-md bg-[#1A1715] px-3 py-1.5 text-xs font-cond uppercase tracking-wider text-[#F7F3EC] opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity shadow-lg">
+          Chat on WhatsApp
+        </span>
+      </a>
+    </div>
   );
 }
 
@@ -109,7 +210,7 @@ function Navbar() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const { count: cartCount } = useCart();
   const { count: wishlistCount } = useWishlist();
-  
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
@@ -138,7 +239,7 @@ function Navbar() {
     if (searchQuery.trim()) {
       navigate(`/shop?q=${encodeURIComponent(searchQuery.trim())}`);
       setSearchQuery("");
-      setMobileOpen(false); 
+      setMobileOpen(false);
     }
   };
 
@@ -147,13 +248,13 @@ function Navbar() {
       {/* Animated Announcement Ticker */}
       <div className="bg-[#1A1715] text-[#C8A97E] text-[10px] font-cond uppercase tracking-[0.2em] py-2.5 overflow-hidden border-b border-[#C8A97E]/20 flex">
         <div className="animate-marquee whitespace-nowrap inline-block">
-          <span className="mx-4">Free shipping on orders above ₹1499</span> • 
-          <span className="mx-4">Get 5% off on prepaid orders</span> • 
-          <span className="mx-4">COD available across India</span> • 
-          <span className="mx-4">New drops every Friday</span> • 
-          <span className="mx-4">Free shipping on orders above ₹1499</span> • 
-          <span className="mx-4">Get 5% off on prepaid orders</span> • 
-          <span className="mx-4">COD available across India</span> • 
+          <span className="mx-4">Free shipping on orders above ₹1499</span> •
+          <span className="mx-4">Get 5% off on prepaid orders</span> •
+          <span className="mx-4">COD available across India</span> •
+          <span className="mx-4">New drops every Friday</span> •
+          <span className="mx-4">Free shipping on orders above ₹1499</span> •
+          <span className="mx-4">Get 5% off on prepaid orders</span> •
+          <span className="mx-4">COD available across India</span> •
           <span className="mx-4">New drops every Friday</span>
         </div>
       </div>
@@ -161,7 +262,6 @@ function Navbar() {
       {/* Main Navbar */}
       <nav className="sticky top-0 z-50 bg-[#1A1715]/95 backdrop-blur-md text-[#F7F3EC] shadow-xl border-b border-[#C8A97E]/10 transition-all duration-300">
         <div className="max-w-7xl mx-auto flex h-20 items-center justify-between px-4 sm:px-6 lg:px-8 gap-4">
-          
           {/* Hamburger Toggle - Visible on Mobile and Tablets (up to XL) */}
           <button
             className="xl:hidden text-[#C8A97E] p-2 -ml-2 hover:scale-110 transition-transform flex-shrink-0"
@@ -186,13 +286,13 @@ function Navbar() {
 
           {/* Logo */}
           <Link to="/" className="group flex items-center flex-shrink-0">
-            <img 
-              src="/assets/images/Retro_Poshak_Logo.png" 
-              alt="Retro Poshak" 
+            <img
+              src="/assets/images/Retro_Poshak_Logo.png"
+              alt="Retro Poshak"
               className="h-10 md:h-12 w-auto object-contain mix-blend-screen group-hover:scale-105 transition-transform duration-300"
-              onError={(e) => { 
-                e.target.style.display = 'none'; 
-                if(e.target.nextSibling) e.target.nextSibling.style.display = 'block'; 
+              onError={(e) => {
+                e.target.style.display = 'none';
+                if (e.target.nextSibling) e.target.nextSibling.style.display = 'block';
               }}
             />
             <span className="hidden font-script text-3xl text-[#F7F3EC] drop-shadow-sm group-hover:text-[#C8A97E] transition-colors duration-500">
@@ -214,9 +314,7 @@ function Navbar() {
                 to={link.path}
                 className={({ isActive }) =>
                   `relative group py-2 transition-all duration-500 ease-out ${
-                    isActive 
-                      ? "text-[#C8A97E]" 
-                      : "text-[#F7F3EC]/80 hover:text-[#F7F3EC]"
+                    isActive ? "text-[#C8A97E]" : "text-[#F7F3EC]/80 hover:text-[#F7F3EC]"
                   }`
                 }
               >
@@ -238,10 +336,9 @@ function Navbar() {
 
           {/* Right Side: Search, Profile, Wishlist, Cart */}
           <div className="flex items-center gap-3 sm:gap-5 flex-shrink-0">
-            
             {/* Aesthetic Expanding Search Bar - Hidden on Mobile (handled below) */}
-            <form 
-              onSubmit={handleSearch} 
+            <form
+              onSubmit={handleSearch}
               className="hidden sm:flex relative group items-center bg-[#2A2522] border border-[#C8A97E]/20 rounded-full px-4 py-2 transition-all duration-300 focus-within:bg-[#1A1715] focus-within:border-[#C8A97E]/60 focus-within:shadow-[0_0_15px_rgba(200,169,126,0.15)] w-48 lg:w-64"
             >
               <Search size={16} className="text-[#C8A97E]/60 group-focus-within:text-[#C8A97E] transition-colors mr-2 flex-shrink-0" />
@@ -255,10 +352,9 @@ function Navbar() {
             </form>
 
             <div className="flex items-center gap-3 sm:gap-4 border-l border-[#C8A97E]/20 pl-3 sm:pl-5">
-              
               {/* User Profile */}
               <div className="relative" ref={profileRef}>
-                <button 
+                <button
                   onClick={() => setProfileOpen(!profileOpen)}
                   className="text-[#F7F3EC]/80 hover:text-[#C8A97E] hover:scale-110 transition-all"
                 >
@@ -303,7 +399,7 @@ function Navbar() {
                   </span>
                 )}
               </Link>
-              
+
               {/* Cart */}
               <Link to="/cart" className="relative text-[#F7F3EC]/80 hover:text-[#C8A97E] hover:scale-110 transition-all">
                 <ShoppingBag size={20} strokeWidth={1.5} />
@@ -317,10 +413,10 @@ function Navbar() {
           </div>
         </div>
 
-        {/* Mobile-Only Search Bar - Always visible below main navbar on small screens */}
+        {/* Mobile-Only Search Bar */}
         <div className="sm:hidden px-4 pb-4 pt-2 bg-[#1A1715]">
-          <form 
-            onSubmit={handleSearch} 
+          <form
+            onSubmit={handleSearch}
             className="relative flex items-center bg-[#2A2522] border border-[#C8A97E]/20 rounded-full px-4 py-2.5 focus-within:bg-[#1A1715] focus-within:border-[#C8A97E]/60 transition-all duration-300 w-full"
           >
             <Search size={16} className="text-[#C8A97E]/60 mr-2 flex-shrink-0" />
@@ -334,7 +430,7 @@ function Navbar() {
           </form>
         </div>
 
-        {/* Mobile/Tablet Menu Dropdown - Now only for Navigation Links */}
+        {/* Mobile/Tablet Menu Dropdown */}
         <div className={`xl:hidden overflow-hidden transition-all duration-500 bg-[#1A1715] border-t border-[#C8A97E]/10 ${mobileOpen ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'}`}>
           <div className="px-4 py-6 space-y-4 text-sm font-cond tracking-[0.15em] uppercase text-[#F7F3EC]">
             <Link to="/" className="block hover:text-[#C8A97E]">Home</Link>
@@ -342,7 +438,7 @@ function Navbar() {
             <Link to="/our-story" className="block hover:text-[#C8A97E]">Our Story</Link>
             <Link to="/blog" className="block hover:text-[#C8A97E]">Blog</Link>
             <Link to="/contact" className="block hover:text-[#C8A97E]">Contact</Link>
-            
+
             {isAdmin && (
               <Link to="/admin" className="block text-[#C8A97E] font-bold hover:text-white transition-colors mt-2 pt-4 border-t border-[#C8A97E]/20">
                 Admin Panel
@@ -375,14 +471,12 @@ function Footer() {
 
   return (
     <footer className="relative bg-[#1A1715] text-[#F7F3EC] pt-20 pb-10 overflow-hidden border-t border-[#C8A97E]/20">
-      
       {/* Watermark Background */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 text-[200px] md:text-[300px] font-display text-white/[0.02] pointer-events-none select-none tracking-tighter mix-blend-overlay">
         YAADEN
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        
         {/* Newsletter Strip */}
         <div className="flex flex-col xl:flex-row items-center justify-between border-b border-[#C8A97E]/20 pb-16 mb-16 gap-12">
           <div className="text-center xl:text-left flex-1">
@@ -394,7 +488,7 @@ function Footer() {
               Get early access to new drops, nostalgic stories, and special offers straight to your inbox.
             </p>
           </div>
-          
+
           <form onSubmit={subscribe} className="flex w-full max-w-md border-b border-[#C8A97E]/50 pb-2 relative group">
             <input
               type="email"
@@ -424,23 +518,22 @@ function Footer() {
               <p className="absolute bottom-2 left-0 w-full text-center font-script text-sm text-[#1A1715]/60">yaadein</p>
             </div>
             <div className="font-script text-2xl text-[#C8A97E] rotate-[-2deg] leading-tight">
-              Same<br/>gully.<br/>New fits.
+              Same<br />gully.<br />New fits.
             </div>
           </div>
         </div>
 
         {/* Main Links Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-10 mb-20 text-sm font-sans font-light">
-          
           <div className="col-span-2 xl:col-span-2 pr-8">
             <Link to="/" className="inline-block mb-6 group">
-              <img 
-                src="/assets/images/Retro_Poshak_Logo.png" 
-                alt="Retro Poshak" 
+              <img
+                src="/assets/images/Retro_Poshak_Logo.png"
+                alt="Retro Poshak"
                 className="h-14 w-auto object-contain mix-blend-screen group-hover:scale-105 transition-transform"
-                onError={(e) => { 
-                  e.target.style.display = 'none'; 
-                  if(e.target.nextSibling) e.target.nextSibling.style.display = 'block'; 
+                onError={(e) => {
+                  e.target.style.display = 'none';
+                  if (e.target.nextSibling) e.target.nextSibling.style.display = 'block';
                 }}
               />
               <span className="hidden font-script text-4xl text-[#F7F3EC] group-hover:text-[#C8A97E] transition-colors">Retro Poshak</span>

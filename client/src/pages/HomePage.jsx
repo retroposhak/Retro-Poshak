@@ -25,10 +25,10 @@ const HERO_SLIDES = [
     id: 1,
     title: 'CYCLE KA SAFAR',
     subtitle: 'For every game that had a starting line.',
-    imgDesktop: 'assets/images/products/Cycle ka Safar/CycleKaSafar_Hero_Desktop.jpg',
+    imgDesktop: 'assets/images/products/Womaniya_Hero.mp4',
     imgTablet: 'assets/images/products/Cycle ka Safar/CycleKaSafar_Hero_Tablet.jpg',
     imgMobile: 'assets/images/products/Cycle ka Safar/CycleKaSafar_Hero_Mobile.jpg',
-    img: 'assets/images/products/Cycle ka Safar/CycleKaSafar_Hero.jpeg',
+    img: 'assets/images/products/Womaniya_Hero.mp4',
   },
   {
     id: 2,

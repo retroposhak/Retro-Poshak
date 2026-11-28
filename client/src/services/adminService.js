@@ -1,38 +1,100 @@
 import api from './api';
 
+const unwrap = (res) => res.data;
+const fail = (err, fallback) => {
+  const msg =
+    err?.response?.data?.message ||
+    err?.response?.data?.error ||
+    err?.message ||
+    fallback;
+  // Re-throw with a readable message so toasts show the real reason
+  const e = new Error(msg);
+  e.status = err?.response?.status;
+  throw e;
+};
+
 export const adminService = {
-  stats: async () => (await api.get('/admin/stats')).data.stats,
+  stats: async () => {
+    try { return unwrap(await api.get('/admin/stats')).stats; }
+    catch (e) { fail(e, 'Failed to load stats'); }
+  },
 
   products: {
-    list: async (params) => (await api.get('/admin/products', { params })).data,
-    get: async (id) => (await api.get(`/admin/products/${id}`)).data.product,
-    create: async (payload) => (await api.post('/admin/products', payload)).data.product,
-    update: async (id, payload) => (await api.patch(`/admin/products/${id}`, payload)).data.product,
-    remove: async (id) => (await api.delete(`/admin/products/${id}`)).data,
+    list: async (params) => {
+      try { return unwrap(await api.get('/admin/products', { params })); }
+      catch (e) { fail(e, 'Failed to load products'); }
+    },
+    get: async (id) => {
+      try { return unwrap(await api.get(`/admin/products/${id}`)).product; }
+      catch (e) { fail(e, 'Failed to load product'); }
+    },
+    create: async (payload) => {
+      try { return unwrap(await api.post('/admin/products', payload)).product; }
+      catch (e) { fail(e, 'Failed to create product'); }
+    },
+    update: async (id, payload) => {
+      try { return unwrap(await api.patch(`/admin/products/${id}`, payload)).product; }
+      catch (e) { fail(e, 'Failed to update product'); }
+    },
+    remove: async (id) => {
+      try { return unwrap(await api.delete(`/admin/products/${id}`)); }
+      catch (e) { fail(e, 'Failed to delete product'); }
+    },
     uploadImages: async (files) => {
-      const fd = new FormData();
-      files.forEach((f) => fd.append('images', f));
-      const { data } = await api.post('/admin/products/upload', fd, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      return data.urls;
+      try {
+        const fd = new FormData();
+        files.forEach((f) => fd.append('images', f));
+        const { data } = await api.post('/admin/products/upload', fd, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        return data.urls;
+      } catch (e) { fail(e, 'Image upload failed'); }
     },
   },
+
   orders: {
-    list: async (params) => (await api.get('/admin/orders', { params })).data,
-    updateStatus: async (id, status) =>
-      (await api.patch(`/admin/orders/${id}/status`, { status })).data.order,
-    updateTracking: async (id, trackingNumber) =>
-      (await api.patch(`/admin/orders/${id}/tracking`, { trackingNumber })).data.order,
+    list: async (params) => {
+      try { return unwrap(await api.get('/admin/orders', { params })); }
+      catch (e) { fail(e, 'Failed to load orders'); }
+    },
+    updateStatus: async (id, status) => {
+      try { return unwrap(await api.patch(`/admin/orders/${id}/status`, { status })).order; }
+      catch (e) { fail(e, 'Failed to update order status'); }
+    },
+    updateTracking: async (id, trackingNumber) => {
+      try { return unwrap(await api.patch(`/admin/orders/${id}/tracking`, { trackingNumber })).order; }
+      catch (e) { fail(e, 'Failed to update tracking'); }
+    },
   },
+
   users: {
-    list: async (params) => (await api.get('/admin/users', { params })).data,
+    list: async (params) => {
+      try { return unwrap(await api.get('/admin/users', { params })); }
+      catch (e) { fail(e, 'Failed to load users'); }
+    },
   },
+
   coupons: {
-    list: async () => (await api.get('/admin/coupons')).data.coupons,
-    create: async (payload) => (await api.post('/admin/coupons', payload)).data.coupon,
-    update: async (id, payload) => (await api.patch(`/admin/coupons/${id}`, payload)).data.coupon,
-    remove: async (id) => (await api.delete(`/admin/coupons/${id}`)).data,
+    list: async () => {
+      try { return unwrap(await api.get('/admin/coupons')).coupons; }
+      catch (e) { fail(e, 'Failed to load coupons'); }
+    },
+    create: async (payload) => {
+      try { return unwrap(await api.post('/admin/coupons', payload)).coupon; }
+      catch (e) { fail(e, 'Failed to create coupon'); }
+    },
+    update: async (id, payload) => {
+      try { return unwrap(await api.patch(`/admin/coupons/${id}`, payload)).coupon; }
+      catch (e) { fail(e, 'Failed to update coupon'); }
+    },
+    remove: async (id) => {
+      try { return unwrap(await api.delete(`/admin/coupons/${id}`)); }
+      catch (e) { fail(e, 'Failed to delete coupon'); }
+    },
   },
-  categories: async () => (await api.get('/admin/categories')).data.categories,
+
+  categories: async () => {
+    try { return unwrap(await api.get('/admin/categories')).categories; }
+    catch (e) { fail(e, 'Failed to load categories'); }
+  },
 };

@@ -10,8 +10,8 @@ const ALL_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 
 const resolveImage = (src) => {
   if (!src) return null;
-  const clean = src.replace(/^\/+/, '');
-  return clean.startsWith('http') || clean.startsWith('assets') ? `/${clean}` : `/${clean}`;
+  const clean = String(src).replace(/^\/+/, '');
+  return `/${clean}`;
 };
 
 export default function AdminProductEdit() {
@@ -39,20 +39,38 @@ export default function AdminProductEdit() {
           (p.variants || []).forEach((v) => { stocks[`${v.colour}|${v.size}`] = v.stock; });
           setForm({
             name: p.name || '', subtitle: p.subtitle || '', description: p.description || '',
-            price: p.price, compareAt: p.compareAt || '', images: p.images || [],
-            colors: p.colors || [], sizes: p.sizes || ALL_SIZES, categories: p.categories || [],
+            price: p.price ?? '', compareAt: p.compareAt || '',
+            images: p.images || [],
+            colors: p.colors || [], sizes: p.sizes || ALL_SIZES,
+            categories: p.categories || [],
             isFeatured: !!p.isFeatured, isActive: p.isActive !== false,
             defaultStock: 8, variantStocks: stocks,
           });
         })
-        .catch(() => toast.error('Failed to load product'))
+        .catch((err) => toast.error(err.message || 'Failed to load product'))
         .finally(() => setLoading(false));
     }
   }, [id, isNew]);
 
-  const toggleColor = (c) => setForm((f) => ({ ...f, colors: f.colors.includes(c) ? f.colors.filter((x) => x !== c) : [...f.colors, c] }));
-  const toggleSize = (s) => setForm((f) => ({ ...f, sizes: f.sizes.includes(s) ? f.sizes.filter((x) => x !== s) : [...f.sizes, s] }));
-  const toggleCategory = (slug) => setForm((f) => ({ ...f, categories: f.categories.includes(slug) ? f.categories.filter((x) => x !== slug) : [...f.categories, slug] }));
+  const toggleColor = (c) =>
+    setForm((f) => ({
+      ...f,
+      colors: f.colors.includes(c) ? f.colors.filter((x) => x !== c) : [...f.colors, c],
+    }));
+
+  const toggleSize = (s) =>
+    setForm((f) => ({
+      ...f,
+      sizes: f.sizes.includes(s) ? f.sizes.filter((x) => x !== s) : [...f.sizes, s],
+    }));
+
+  const toggleCategory = (slug) =>
+    setForm((f) => ({
+      ...f,
+      categories: f.categories.includes(slug)
+        ? f.categories.filter((x) => x !== slug)
+        : [...f.categories, slug],
+    }));
 
   const handleUpload = async (e) => {
     const files = Array.from(e.target.files || []);
@@ -63,28 +81,51 @@ export default function AdminProductEdit() {
       setForm((f) => ({ ...f, images: [...f.images, ...urls] }));
       toast.success(`${urls.length} image${urls.length > 1 ? 's' : ''} uploaded`);
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Upload failed');
+      toast.error(err.message || 'Upload failed');
     } finally {
       setUploading(false);
+      e.target.value = '';
     }
   };
 
-  const removeImage = (i) => setForm((f) => ({ ...f, images: f.images.filter((_, idx) => idx !== i) }));
+  const removeImage = (i) =>
+    setForm((f) => ({ ...f, images: f.images.filter((_, idx) => idx !== i) }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!form.name.trim()) return toast.error('Product name is required');
+    if (!form.price) return toast.error('Price is required');
+    if (!form.sizes.length) return toast.error('Select at least one size');
+
     setSaving(true);
     try {
+      // Send ALL editable fields — server handles diffing
+      const payload = {
+        name: form.name.trim(),
+        subtitle: form.subtitle,
+        description: form.description,
+        price: Number(form.price),
+        compareAt: Number(form.compareAt || 0),
+        images: form.images,
+        colors: form.colors,
+        sizes: form.sizes,
+        categories: form.categories,
+        isFeatured: form.isFeatured,
+        isActive: form.isActive,
+        defaultStock: Number(form.defaultStock || 0),
+        variantStocks: form.variantStocks,
+      };
+
       if (isNew) {
-        await adminService.products.create(form);
+        await adminService.products.create(payload);
         toast.success('Product created');
       } else {
-        await adminService.products.update(id, form);
+        await adminService.products.update(id, payload);
         toast.success('Product updated');
       }
       navigate('/admin/products');
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Save failed');
+      toast.error(err.message || 'Save failed');
     } finally {
       setSaving(false);
     }
@@ -119,11 +160,11 @@ export default function AdminProductEdit() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
             {form.images.map((img, i) => (
               <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} key={i} className="relative group aspect-square rounded-xl overflow-hidden border border-ink/10 bg-cream-100">
-                <img 
-                  src={resolveImage(img)} 
-                  alt="" 
-                  className="h-full w-full object-cover" 
-                  onError={(e) => { e.target.src = 'https://placehold.co/400x400/f4ede1/1a1715?text=Image+Missing' }}
+                <img
+                  src={resolveImage(img)}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  onError={(e) => { e.target.src = 'https://placehold.co/400x400/f4ede1/1a1715?text=Image+Missing'; }}
                 />
                 <div className="absolute inset-0 bg-ink/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                   <button
@@ -136,7 +177,7 @@ export default function AdminProductEdit() {
                 </div>
               </motion.div>
             ))}
-            
+
             <label className="aspect-square flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-ink/20 hover:border-ink/40 hover:bg-cream-50 cursor-pointer transition-colors text-ink-mute">
               <UploadCloud size={24} className={uploading ? 'animate-bounce' : ''} />
               <span className="text-xs font-bold uppercase tracking-wider">{uploading ? 'Uploading...' : 'Upload'}</span>
@@ -173,6 +214,7 @@ export default function AdminProductEdit() {
                 </button>
               ))}
             </div>
+            <p className="text-[11px] text-ink-mute mt-2">Leave empty for a single default colour.</p>
           </Section>
 
           <Section title="Available Sizes">
@@ -199,7 +241,7 @@ export default function AdminProductEdit() {
           </Section>
         )}
 
-        {!isNew && form.colors.length > 0 && (
+        {!isNew && (form.colors.length > 0 || form.sizes.length > 0) && (
           <Section title="Inventory Matrix">
             <div className="overflow-x-auto rounded-xl border border-ink/10 shadow-sm">
               <table className="w-full text-sm bg-cream-50">
@@ -210,7 +252,7 @@ export default function AdminProductEdit() {
                   </tr>
                 </thead>
                 <tbody>
-                  {form.colors.map((c) => (
+                  {(form.colors.length ? form.colors : ['Default']).map((c) => (
                     <tr key={c} className="border-b border-ink/5 last:border-0 hover:bg-white transition-colors">
                       <td className="px-4 py-3 font-medium">{c}</td>
                       {form.sizes.map((s) => {
@@ -245,9 +287,10 @@ export default function AdminProductEdit() {
                   {c.label}
                 </button>
               ))}
+              {categories.length === 0 && <p className="text-xs text-ink-mute">No collections found.</p>}
             </div>
           </div>
-          
+
           <div className="space-y-3 pt-4 border-t border-ink/10">
             <label className="flex items-center gap-3 text-sm font-medium cursor-pointer group">
               <input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} className="w-5 h-5 accent-ink rounded cursor-pointer" />

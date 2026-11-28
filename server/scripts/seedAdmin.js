@@ -23,8 +23,14 @@ export async function seedAdmin() {
   if (existing) {
     existing.name = name;
     existing.role = ROLES.ADMIN;
-    existing.password = password; // pre('save') hashes it
     existing.isActive = true;
+    // Only re-set password if it changed — otherwise bcrypt re-hash breaks login
+    const isSame = existing.password
+      ? await existing.comparePassword(password).catch(() => false)
+      : false;
+    if (!isSame) {
+      existing.password = password; // pre('save') will hash it
+    }
     await existing.save();
     console.log(`[seed:admin] Updated existing admin: ${email}`);
     return existing;

@@ -7,29 +7,33 @@ import * as admin from '../controllers/adminController.js';
 const router = Router();
 router.use(requireAuth, requireRole('admin'));
 
-// Stats
+// ── Stats ──
 router.get('/stats', admin.stats);
 
-// Products
+// ── Products ──
 router.get('/products', admin.listProducts);
+
+// ⚠️ CRITICAL: /products/upload MUST come BEFORE /products/:id
+// otherwise Express matches "upload" as the :id param → CastError / 404.
+router.post('/products/upload', upload.array('images', 8), admin.uploadImages);
+
 router.get('/products/:id', admin.getProduct);
 router.post('/products', admin.createProduct);
 router.patch('/products/:id', admin.updateProduct);
 router.delete('/products/:id', admin.deleteProduct);
-router.post('/products/upload', upload.array('images', 8), admin.uploadImages);
 
-// Categories (read-only)
+// ── Categories (read-only) ──
 router.get('/categories', admin.listCategories);
 
-// Orders
+// ── Orders ──
 router.get('/orders', admin.listOrders);
 router.patch('/orders/:id/status', admin.updateOrderStatus);
 router.patch('/orders/:id/tracking', admin.updateOrderTracking);
 
-// Users
+// ── Users ──
 router.get('/users', admin.listUsers);
 
-// Coupons
+// ── Coupons ──
 router.get('/coupons', admin.listCoupons);
 router.post('/coupons', admin.createCoupon);
 router.patch('/coupons/:id', admin.updateCoupon);

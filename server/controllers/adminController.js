@@ -10,6 +10,59 @@ import { ORDER_STATUS, COLOR_HEX } from '../utils/constants.js';
 import { uploadToCloudinary } from '../middleware/upload.js';
 import { restoreStock } from '../services/stockService.js';
 
+/* ─────────────────────────────────────────────────────────────
+   Helpers
+   ───────────────────────────────────────────────────────────── */
+const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+function slugify(name) {
+  return String(name)
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function assertValidId(id) {
+  if (!isValidObjectId(id)) {
+    throw ApiError.badRequest('Invalid product id');
+  }
+}
+
+const DEFAULT_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+
+/**
+ * Build variant rows for a product.
+ * - If colours are provided, one row per colour × size.
+ * - If NO colours are provided, create rows under a single fallback colour
+ *   so the product always has inventory rows (fixes "can't add product").
+ */
+function buildVariants({ slug, colours, sizes, defaultStock, variantStocks }) {
+  const finalColours = (colours && colours.length) ? colours : ['Default'];
+  const finalSizes = (sizes && sizes.length) ? sizes : DEFAULT_SIZES;
+  const stock = Math.max(0, Number(defaultStock ?? 8));
+  const rows = [];
+
+  for (const c of finalColours) {
+    for (const s of finalSizes) {
+      const key = `${c}|${s}`;
+      const override = variantStocks && typeof variantStocks[key] === 'number'
+        ? Math.max(0, variantStocks[key])
+        : stock;
+      rows.push({
+        size: s,
+        colour: c,
+        stock: override,
+        sku: `${slug}-${c}-${s}`.toLowerCase().replace(/\s+/g, '-'),
+      });
+    }
+  }
+  return { variants: rows, colours: finalColours, sizes: finalSizes };
+}
+
+/* ─────────────────────────────────────────────────────────────
+   Stats
+   ───────────────────────────────────────────────────────────── */
 export const stats = asyncHandler(async (_req, res) => {
   const [revenueAgg, orderCount, customerCount, lowStock, recentOrders] = await Promise.all([
     Order.aggregate([
@@ -40,6 +93,9 @@ export const stats = asyncHandler(async (_req, res) => {
   });
 });
 
+/* ─────────────────────────────────────────────────────────────
+   Products
+   ───────────────────────────────────────────────────────────── */
 export const listProducts = asyncHandler(async (req, res) => {
   const { q = '', page = 1, limit = 20 } = req.query;
   const filter = {};
@@ -59,14 +115,11 @@ export const listProducts = asyncHandler(async (req, res) => {
 });
 
 export const getProduct = asyncHandler(async (req, res) => {
+  assertValidId(req.params.id);
   const product = await Product.findById(req.params.id);
   if (!product) throw ApiError.notFound('Product not found');
   res.json({ success: true, product });
 });
-
-function slugify(name) {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-}
 
 export const createProduct = asyncHandler(async (req, res) => {
   const body = req.body;
@@ -74,17 +127,15 @@ export const createProduct = asyncHandler(async (req, res) => {
 
   const slug = body.slug?.trim() || slugify(body.name);
   const existing = await Product.findOne({ slug });
-  if (existing) throw ApiError.conflict('A product with that slug already exists');
+  if (existing) throw ApiError.conflict('A product with that name/slug already exists');
 
-  const colors = body.colors || [];
-  const sizes = body.sizes || ['S', 'M', 'L', 'XL', 'XXL'];
-  const defaultStock = Number(body.defaultStock ?? 8);
-  const variants = [];
-  for (const c of colors) {
-    for (const s of sizes) {
-      variants.push({ size: s, colour: c, stock: defaultStock, sku: `${slug}-${c}-${s}` });
-    }
-  }
+  const { variants, colours, sizes } = buildVariants({
+    slug,
+    colours: body.colors,
+    sizes: body.sizes,
+    defaultStock: body.defaultStock,
+    variantStocks: body.variantStocks,
+  });
 
   const product = await Product.create({
     name: body.name.trim(),
@@ -95,10 +146,10 @@ export const createProduct = asyncHandler(async (req, res) => {
     compareAt: Number(body.compareAt || 0),
     images: body.images || [],
     heroImage: body.images?.[0] || '',
-    colorImages: body.colorImages || {}, // Added
-    colors,
+    colorImages: body.colorImages || {},
+    colors: colours,
     colorHex: Object.fromEntries(
-      colors.filter((c) => COLOR_HEX[c]).map((c) => [c, COLOR_HEX[c]])
+      colours.filter((c) => COLOR_HEX[c]).map((c) => [c, COLOR_HEX[c]])
     ),
     sizes,
     variants,
@@ -111,26 +162,41 @@ export const createProduct = asyncHandler(async (req, res) => {
 });
 
 export const updateProduct = asyncHandler(async (req, res) => {
+  assertValidId(req.params.id);
   const product = await Product.findById(req.params.id);
   if (!product) throw ApiError.notFound('Product not found');
 
   const b = req.body;
-  if (b.name) product.name = b.name.trim();
+
+  // ── Rename: also re-slugify + handle collisions ──
+  if (b.name && b.name.trim() !== product.name) {
+    const newSlug = slugify(b.name);
+    if (newSlug !== product.slug) {
+      const clash = await Product.findOne({ slug: newSlug, _id: { $ne: product._id } });
+      if (clash) throw ApiError.conflict('Another product already uses that name');
+      product.slug = newSlug;
+    }
+    product.name = b.name.trim();
+  }
+
   if (b.subtitle !== undefined) product.subtitle = b.subtitle;
   if (b.description !== undefined) product.description = b.description;
   if (b.price !== undefined) product.price = Number(b.price);
   if (b.compareAt !== undefined) product.compareAt = Number(b.compareAt);
-  if (b.categories) product.categories = b.categories;
+
+  // ── Arrays: use !== undefined so empty array still updates ──
+  if (b.categories !== undefined) product.categories = b.categories;
+
   if (b.isFeatured !== undefined) product.isFeatured = !!b.isFeatured;
   if (b.isActive !== undefined) product.isActive = !!b.isActive;
-  if (b.images) {
+
+  if (b.images !== undefined) {
     product.images = b.images;
     product.heroImage = b.images[0] || '';
   }
-  
-  // Added
-  if (b.colorImages) product.colorImages = b.colorImages;
+  if (b.colorImages !== undefined) product.colorImages = b.colorImages;
 
+  // ── Variant stock updates (existing variants only) ──
   if (b.variantStocks && typeof b.variantStocks === 'object') {
     for (const v of product.variants) {
       const key = `${v.colour}|${v.size}`;
@@ -140,11 +206,39 @@ export const updateProduct = asyncHandler(async (req, res) => {
     }
   }
 
+  // ── If colours/sizes changed, rebuild the matrix (preserve existing stock) ──
+  const coloursChanged = Array.isArray(b.colors) && b.colors.join('|') !== (product.colors || []).join('|');
+  const sizesChanged = Array.isArray(b.sizes) && b.sizes.join('|') !== (product.sizes || []).join('|');
+
+  if (coloursChanged || sizesChanged) {
+    const oldStock = {};
+    for (const v of product.variants) oldStock[`${v.colour}|${v.size}`] = v.stock;
+
+    const nextColours = coloursChanged ? b.colors : product.colors;
+    const nextSizes = sizesChanged ? b.sizes : product.sizes;
+
+    const { variants } = buildVariants({
+      slug: product.slug,
+      colours: nextColours,
+      sizes: nextSizes,
+      defaultStock: b.defaultStock ?? 0,
+      variantStocks: { ...oldStock, ...(b.variantStocks || {}) },
+    });
+
+    product.variants = variants;
+    product.colors = nextColours;
+    product.sizes = nextSizes;
+    product.colorHex = Object.fromEntries(
+      nextColours.filter((c) => COLOR_HEX[c]).map((c) => [c, COLOR_HEX[c]])
+    );
+  }
+
   await product.save();
   res.json({ success: true, product });
 });
 
 export const deleteProduct = asyncHandler(async (req, res) => {
+  assertValidId(req.params.id);
   const product = await Product.findById(req.params.id);
   if (!product) throw ApiError.notFound('Product not found');
   await product.deleteOne();
@@ -163,11 +257,17 @@ export const uploadImages = asyncHandler(async (req, res) => {
   res.json({ success: true, urls });
 });
 
+/* ─────────────────────────────────────────────────────────────
+   Categories
+   ───────────────────────────────────────────────────────────── */
 export const listCategories = asyncHandler(async (_req, res) => {
   const cats = await Category.find().sort({ order: 1 });
   res.json({ success: true, categories: cats });
 });
 
+/* ─────────────────────────────────────────────────────────────
+   Orders
+   ───────────────────────────────────────────────────────────── */
 export const listOrders = asyncHandler(async (req, res) => {
   const { status = '', page = 1, limit = 20 } = req.query;
   const filter = {};
@@ -230,6 +330,9 @@ export const updateOrderTracking = asyncHandler(async (req, res) => {
   res.json({ success: true, order });
 });
 
+/* ─────────────────────────────────────────────────────────────
+   Users
+   ───────────────────────────────────────────────────────────── */
 export const listUsers = asyncHandler(async (req, res) => {
   const { q = '', page = 1, limit = 20 } = req.query;
   const filter = { role: 'customer' };
@@ -252,6 +355,9 @@ export const listUsers = asyncHandler(async (req, res) => {
   });
 });
 
+/* ─────────────────────────────────────────────────────────────
+   Coupons
+   ───────────────────────────────────────────────────────────── */
 export const listCoupons = asyncHandler(async (_req, res) => {
   const coupons = await Coupon.find().sort({ createdAt: -1 });
   res.json({ success: true, coupons });
