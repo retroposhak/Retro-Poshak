@@ -3,54 +3,82 @@ import { motion } from 'framer-motion';
 
 const fadeUp = {
   hidden: { opacity: 0, y: 40 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] } }
+  visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] } },
 };
 
 const staggerContainer = {
   hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.15 } }
+  visible: { opacity: 1, transition: { staggerChildren: 0.15 } },
 };
 
-// ── Brand-approved hero visual ──
-// Swap this single constant when the client supplies a final asset.
-const OUR_STORY_HERO_IMAGE = '/assets/images/ourstory-hero.jpeg';
-const OUR_STORY_HERO_FALLBACK = '/assets/images/ourstory-hero-fallback.jpeg';
+// ── Brand-supplied hero visuals ──
+const OUR_STORY_HERO_DESKTOP = '/assets/images/our-story-desktop.png';
+const OUR_STORY_HERO_MOBILE  = '/assets/images/our-story-mobile.png';
 
 export default function OurStoryPage() {
   return (
     <main className="bg-[#F7F3EC] min-h-screen">
 
       {/* ═══════════ MAIN SPLIT SECTION ═══════════ */}
-      <section className="relative w-full flex flex-col lg:flex-row min-h-[85vh] border-b border-[#1A1715]/10">
+      <section className="relative w-full flex flex-col lg:flex-row min-h-[85vh] overflow-hidden">
+        
+        {/* RIGHT: Full-Bleed Image (moved to right side for a modern layout) */}
+        <motion.div
+          initial={{ opacity: 0, scale: 1.05 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 1.2, ease: 'easeOut' }}
+          className="absolute inset-0 lg:left-[45%] w-full h-full z-0"
+        >
+          {/* Subtle overlay to ensure text legibility if they overlap */}
+          <div className="absolute inset-0 bg-[#1A1715]/10 z-10" />
+          
+          <picture>
+            <source media="(max-width: 1023px)" srcSet={OUR_STORY_HERO_MOBILE} />
+            <img
+              src={OUR_STORY_HERO_DESKTOP}
+              alt="Retro Poshak — nostalgia-inspired Indian street memories"
+              className="w-full h-full object-cover object-[center_40%]"
+              loading="eager"
+              fetchPriority="high"
+            />
+          </picture>
+        </motion.div>
 
-        {/* LEFT: Text Content */}
+        {/* LEFT: Floating Paper Panel for Text */}
         <motion.div
           initial="hidden"
           animate="visible"
           variants={staggerContainer}
-          className="w-full lg:w-[50%] flex flex-col justify-center p-8 sm:p-12 lg:p-16 xl:pl-24 relative z-20"
-          style={{
-            backgroundColor: '#F7F3EC',
-            backgroundImage: 'url("https://www.transparenttextures.com/patterns/cream-paper.png")',
-          }}
+          className="relative z-20 w-full lg:w-[55%] flex flex-col justify-center p-6 sm:p-12 lg:p-16 xl:pl-24 my-8 lg:my-12"
         >
-          <div className="w-full max-w-xl relative">
+          {/* The Paper Background Panel */}
+          <div 
+            className="absolute inset-0 bg-[#F7F3EC]/95 backdrop-blur-sm shadow-[0_20px_50px_rgba(0,0,0,0.1)] lg:rounded-r-[2rem] border border-[#1A1715]/5 hidden sm:block"
+            style={{
+              backgroundImage: 'url("https://www.transparenttextures.com/patterns/cream-paper.png")',
+              clipPath: 'polygon(0 0, 100% 0, 95% 100%, 0 100%)' // Slight angled right edge
+            }}
+          />
+
+          {/* Mobile-only solid background (since absolute image covers it) */}
+          <div className="absolute inset-0 bg-[#F7F3EC] sm:hidden opacity-90" />
+
+          <div className="relative z-30 max-w-xl">
             <motion.span variants={fadeUp} className="text-[11px] font-bold tracking-[0.3em] uppercase text-[#b33a3a] block mb-6">
               Our Story
             </motion.span>
 
-            <motion.h1 variants={fadeUp} className="font-serif text-6xl md:text-7xl lg:text-[80px] text-[#1A1715] leading-[1.05] tracking-tight">
+            <motion.h1 variants={fadeUp} className="font-serif text-5xl sm:text-6xl md:text-7xl lg:text-[76px] text-[#1A1715] leading-[1.05] tracking-tight">
               More Than<br />Just T-Shirts.
             </motion.h1>
 
-            <motion.div variants={fadeUp} className="relative mt-5 mb-8">
-              <p className="font-script text-5xl md:text-6xl text-[#b33a3a] rotate-[-2deg]">
+            <motion.div variants={fadeUp} className="relative mt-4 mb-8">
+              <p className="font-script text-4xl sm:text-5xl md:text-6xl text-[#b33a3a] rotate-[-2deg]">
                 It's a feeling.
               </p>
             </motion.div>
 
-            {/* ── NEW BRAND STORY COPY (nostalgia-led, design inspiration, inclusive appeal) ── */}
-            <motion.div variants={fadeUp} className="space-y-5 text-[#1A1715]/80 leading-relaxed text-sm md:text-[15px] font-sans max-w-md pt-2">
+            <motion.div variants={fadeUp} className="space-y-6 text-[#1A1715]/80 leading-relaxed text-[15px] sm:text-base font-sans pt-2">
               <p>
                 Retro Poshak was born from a simple idea: the things we grew up with
                 deserve to be worn, not forgotten. The gully cricket matches, the
@@ -72,75 +100,39 @@ export default function OurStoryPage() {
               </p>
             </motion.div>
 
-            {/* ── "Shop the Collection" — unchanged functionality ── */}
             <motion.div variants={fadeUp} className="mt-10">
-              <Link to="/shop" className="inline-flex items-center justify-center gap-3 bg-[#1A1715] text-[#F7F3EC] px-10 py-4 text-xs font-bold tracking-[0.2em] uppercase hover:bg-[#b33a3a] transition-all duration-300 group">
+              <Link to="/shop" className="inline-flex items-center justify-center gap-3 bg-[#1A1715] text-[#F7F3EC] px-10 py-4 text-xs font-bold tracking-[0.2em] uppercase hover:bg-[#b33a3a] transition-all duration-300 group shadow-xl">
                 Shop the Collection
                 <span className="group-hover:translate-x-1 transition-transform">→</span>
               </Link>
             </motion.div>
           </div>
-        </motion.div>
 
-        {/* RIGHT: Image Content with Subtle Torn Edge */}
-        <motion.div
-          initial={{ opacity: 0, x: 50 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 1.2, ease: 'easeOut' }}
-          className="w-full lg:w-[50%] relative min-h-[50vh] lg:min-h-full z-10"
-        >
-          {/* Torn Paper Edge Effect (desktop only) */}
-          <div
-            className="absolute top-0 bottom-0 left-0 w-16 bg-[#F7F3EC] z-20 hidden lg:block"
+          {/* Floating Cursive Note (Taped to the bottom right of the paper panel) */}
+          <motion.div
+            animate={{ y: [0, -8, 0], rotate: [3, 5, 3] }}
+            transition={{ repeat: Infinity, duration: 7, ease: 'easeInOut' }}
+            className="absolute bottom-12 right-0 lg:right-12 bg-[#FCFAF5] p-5 shadow-2xl max-w-[200px] border border-[#1A1715]/10 z-40 hidden lg:block"
             style={{
-              clipPath:
-                'polygon(0 0, 100% 0, 80% 5%, 100% 10%, 70% 15%, 100% 20%, 80% 25%, 100% 30%, 70% 35%, 100% 40%, 80% 45%, 100% 50%, 70% 55%, 100% 60%, 80% 65%, 100% 70%, 70% 75%, 100% 80%, 80% 85%, 100% 90%, 70% 95%, 100% 100%, 0 100%)',
-              filter: 'drop-shadow(4px 0px 10px rgba(0,0,0,0.1))',
+              backgroundImage: 'url("https://www.transparenttextures.com/patterns/cream-paper.png")',
             }}
-          />
+          >
+            <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-16 h-6 bg-[#C8A97E]/50 mix-blend-multiply rotate-[-2deg]" />
+            <p className="font-script text-2xl text-[#1A1715] leading-tight text-center">
+              Same<br />streets.<br />Different<br />generations.<br />
+              <em className="text-[#b33a3a] not-italic mt-1 block text-xl">Same feelings.</em>
+            </p>
+          </motion.div>
 
-          <div className="absolute inset-0 overflow-hidden">
-            <img
-              src={OUR_STORY_HERO_IMAGE}
-              alt="Retro Poshak — nostalgia-inspired Indian street memories"
-              className="w-full h-full object-cover object-center"
-              onError={(e) => {
-                if (e.currentTarget.dataset.fallback === '1') return;
-                e.currentTarget.dataset.fallback = '1';
-                e.currentTarget.src = OUR_STORY_HERO_FALLBACK;
-              }}
-            />
-            {/* Soft warm overlay */}
-            <div className="absolute inset-0 bg-black/10 pointer-events-none" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#F7F3EC]/20 via-transparent to-transparent pointer-events-none" />
-
-            {/* Floating Cursive Note Card */}
-            <motion.div
-              animate={{ y: [0, -10, 0], rotate: [3, 5, 3] }}
-              transition={{ repeat: Infinity, duration: 7, ease: 'easeInOut' }}
-              className="absolute top-12 right-8 lg:top-20 lg:right-12 bg-[#F7F3EC]/90 backdrop-blur-md p-6 md:p-8 shadow-2xl max-w-[280px] border border-[#1A1715]/10 z-30"
-              style={{
-                backgroundImage: 'url("https://www.transparenttextures.com/patterns/cream-paper.png")',
-              }}
-            >
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-12 h-6 bg-[#C8A97E]/40 mix-blend-multiply rotate-2" />
-              <p className="font-script text-3xl md:text-4xl text-[#1A1715] leading-tight text-center">
-                Same<br />streets.<br />Different<br />generations.<br />
-                <em className="text-[#b33a3a] not-italic mt-2 block text-2xl md:text-3xl">Same feelings.</em>
-              </p>
-            </motion.div>
-          </div>
         </motion.div>
       </section>
 
       {/* ═══════════ VALUES STRIP (unchanged) ═══════════ */}
       <section className="relative bg-[#EBE4D8] py-16 md:py-24">
-
         <div
           className="absolute inset-0 pointer-events-none opacity-30 mix-blend-multiply"
           style={{ backgroundImage: 'url("https://www.transparenttextures.com/patterns/cream-paper.png")' }}
         />
-
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <motion.div
             initial="hidden"
@@ -149,6 +141,7 @@ export default function OurStoryPage() {
             variants={staggerContainer}
             className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-4 divide-x-0 md:divide-x divide-[#1A1715]/10"
           >
+            {/* Value Items array here (Same as before) */}
             {[
               {
                 title: 'Real Stories',
@@ -159,7 +152,7 @@ export default function OurStoryPage() {
                     <path d="M8 7h6" />
                     <path d="M8 11h8" />
                   </svg>
-                )
+                ),
               },
               {
                 title: 'Nostalgic Soul',
@@ -170,7 +163,7 @@ export default function OurStoryPage() {
                     <circle cx="18.5" cy="17.5" r="3.5" />
                     <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2" />
                   </svg>
-                )
+                ),
               },
               {
                 title: 'Timeless Designs',
@@ -182,7 +175,7 @@ export default function OurStoryPage() {
                     <circle cx="17" cy="12" r="2" />
                     <path d="M9 12h6" />
                   </svg>
-                )
+                ),
               },
               {
                 title: 'Made for Everyone',
@@ -195,7 +188,7 @@ export default function OurStoryPage() {
                     <line x1="10" y1="11" x2="10" y2="17" />
                     <line x1="14" y1="11" x2="14" y2="17" />
                   </svg>
-                )
+                ),
               },
             ].map((v) => (
               <motion.div

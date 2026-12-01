@@ -35,6 +35,7 @@ export function createApp() {
     'https://www.retroposhak.com',
     'https://retro-poshak.vercel.app'
   ];
+  
   app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" } // Allow images/assets to load cross-origin
   }));
@@ -54,7 +55,13 @@ export function createApp() {
     })
   );
 
-  app.use(express.json({ limit: "2mb" }));
+  // ✅ Capture rawBody for Razorpay Webhooks, then parse JSON normally
+  app.use(express.json({ 
+    limit: "2mb",
+    verify: (req, res, buf) => {
+      req.rawBody = buf.toString();
+    }
+  }));
   app.use(express.urlencoded({ extended: true }));
   app.use(cookieParser());
 

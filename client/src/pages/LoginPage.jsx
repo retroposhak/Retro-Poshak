@@ -110,7 +110,7 @@ export default function LoginPage() {
           Login to your
           <br />
           <em className="relative inline-block">
-            <span className="relative z-10">yaaden</span>
+            <span className="relative z-10">yaadein</span>
             <span className="absolute bottom-1.5 left-0 h-2.5 w-full bg-[#D9C08A]/50 -z-0" />
           </em>
         </motion.h1>

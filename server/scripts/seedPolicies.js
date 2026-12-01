@@ -6,7 +6,8 @@ const POLICIES = [
     slug: 'returns',
     title: 'Returns & Exchanges',
     eyebrow: 'PEACE OF MIND',
-    subtitle: 'Not the right fit? No worries. We offer easy returns and exchanges within 7 days of delivery.',
+    subtitle:
+      'Not the right fit? No worries. We offer easy returns and exchanges within 7 days of delivery.',
     sections: [
       {
         heading: 'Return Window',
@@ -54,7 +55,8 @@ const POLICIES = [
     slug: 'faqs',
     title: 'Frequently Asked Questions',
     eyebrow: 'GOT QUESTIONS?',
-    subtitle: 'Everything you need to know about shopping with Retro Poshak — from orders to returns.',
+    subtitle:
+      'Everything you need to know about shopping with Retro Poshak — from orders to returns.',
     faqs: [
       { group: 'Orders & Shopping', question: 'How do I place an order?', answer: 'Simply browse our shop, choose your size and colour, and click "Add to Cart". Once you’re ready, head to checkout, enter your details, and place your order. You’ll receive a confirmation email right away.' },
       { group: 'Orders & Shopping', question: 'Can I modify or cancel my order after placing it?', answer: 'Yes — you can modify or cancel your order within 2 hours of placing it, as long as it hasn’t been shipped. Just contact us with your order ID and we’ll take care of it.' },
@@ -81,7 +83,8 @@ const POLICIES = [
     slug: 'privacy',
     title: 'Privacy Policy',
     eyebrow: 'YOUR PRIVACY MATTERS',
-    subtitle: "We're committed to protecting your personal information. Here's how we collect, use, and safeguard your data.",
+    subtitle:
+      "We're committed to protecting your personal information. Here's how we collect, use, and safeguard your data.",
     updatedAtLabel: 'Last Updated: October 2026',
     sections: [
       { heading: '1. Information We Collect', body: 'When you interact with Retro Poshak, we may collect the following information:', bullets: ['Personal details: Name, email address, phone number, and shipping address', 'Order details: Products purchased, sizes, colours, and payment method', 'Account information: Login credentials and order history', 'Device & usage data: IP address, browser type, and pages visited'] },
@@ -125,7 +128,8 @@ const POLICIES = [
     slug: 'shipping-policy',
     title: 'Shipping Policy',
     eyebrow: 'DELIVERY',
-    subtitle: 'Every order is packed with care and shipped across India. Here’s everything you need to know about delivery.',
+    subtitle:
+      'Every order is packed with care and shipped across India. Here’s everything you need to know about delivery.',
     sections: [
       { heading: 'Shipping Timelines', body: 'All orders are processed within 1–2 business days of being placed. Once dispatched, you’ll receive a tracking link via email and SMS.', bullets: ['Metro Cities: 2–4 business days', 'Other Cities: 4–6 business days', 'Remote / Rural Areas: 6–9 business days'] },
       { heading: 'Shipping Charges', body: 'Shipping charges are calculated at checkout and displayed before payment.', bullets: ['Free Shipping: On all orders above ₹1,499', 'Standard Shipping: ₹79 for orders below ₹1,499', 'Cash on Delivery (COD): Available across India at no extra charge'] },
@@ -141,7 +145,8 @@ const POLICIES = [
     slug: 'size-guide',
     title: 'Size Guide',
     eyebrow: 'FIND YOUR FIT',
-    subtitle: 'Every body is different. Use our measurements to find the fit that feels like it was made for you.',
+    subtitle:
+      'Every body is different. Use our measurements to find the fit that feels like it was made for you.',
     sections: [
       { heading: 'How to Measure', body: 'For the most accurate fit, measure yourself over a light t-shirt. Keep the tape snug but not tight. If you’re between two sizes, we recommend sizing up for a relaxed, oversized fit.', bullets: ['Chest — Wrap the tape around the fullest part of your chest, keeping it level under your arms and across your shoulder blades.', 'Length — Measure from the highest point of your shoulder (near the neck) straight down to where you want the hem to sit.', 'Sleeve — Measure from the shoulder seam down to the end of the sleeve, with your arm slightly bent.'] },
       { heading: 'Fit Guide', body: 'Oversized Fit — Relaxed through the body with dropped shoulders and a longer hem. This is our signature silhouette — made to feel lived-in from day one. Regular Fit — Classic straight cut, true to size. Slim Fit — Tailored closer to the body with a narrower chest and sleeve.' },
@@ -168,11 +173,34 @@ export async function seedPolicies({ reset = true } = {}) {
 
   const inserted = await PolicyPage.insertMany(POLICIES);
   console.log(`[seed] Inserted ${inserted.length} policy pages`);
-  inserted.forEach((p) =>
+  inserted.forEach((p) => {
+    // Guard: FAQs has no `sections`, most pages have no `faqs`.
+    const sectionsCount = p.sections?.length ?? 0;
+    const faqsCount = p.faqs?.length ?? 0;
+    const sizeRows = p.sizeTable?.rows?.length ?? 0;
     console.log(
-      `        · ${p.title} (${p.sections.length} sections, ${p.faqs.length} faqs, ${p.sizeTable?.rows?.length || 0} size rows)`
-    )
-  );
+      `        · ${p.title} (${sectionsCount} sections, ${faqsCount} faqs, ${sizeRows} size rows)`
+    );
+  });
 
   return { policies: inserted.length };
+}
+
+// ── Allow running directly:  node scripts/seedPolicies.js ──
+if (
+  import.meta.url === `file://${process.argv[1]}` ||
+  process.argv[1]?.endsWith('seedPolicies.js')
+) {
+  (async () => {
+    try {
+      const { connectDB, disconnectDB } = await import('../config/db.js');
+      await connectDB();
+      await seedPolicies({ reset: true });
+      await disconnectDB();
+      process.exit(0);
+    } catch (err) {
+      console.error('[seed:policies] Failed:', err);
+      process.exit(1);
+    }
+  })();
 }

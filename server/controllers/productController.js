@@ -1,16 +1,17 @@
-import { Product } from '../models/Product.js';
-import { Category } from '../models/Category.js';
-import { ApiError } from '../utils/ApiError.js';
-import { asyncHandler } from '../utils/asyncHandler.js';
+import { Product } from "../models/Product.js";
+import { Category } from "../models/Category.js";
+import { ApiError } from "../utils/ApiError.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 
 export const listProducts = asyncHandler(async (req, res) => {
   const {
-    q = '',
-    category = '',
-    colors = '',
+    q = "",
+    category = "",
+    garmentType = "",
+    colors = "",
     minPrice,
     maxPrice,
-    sort = 'featured',
+    sort = "featured",
     page = 1,
     limit = 12,
   } = req.query;
@@ -21,8 +22,12 @@ export const listProducts = asyncHandler(async (req, res) => {
     filter.$text = { $search: q.trim() };
   }
   if (category) filter.categories = category;
+  if (garmentType) filter.garmentType = garmentType;
 
-  const colorList = colors.split(',').map((c) => c.trim()).filter(Boolean);
+  const colorList = colors
+    .split(",")
+    .map((c) => c.trim())
+    .filter(Boolean);
   if (colorList.length) filter.colors = { $in: colorList };
 
   if (minPrice || maxPrice) {
@@ -33,8 +38,8 @@ export const listProducts = asyncHandler(async (req, res) => {
 
   const sortMap = {
     featured: { isFeatured: -1, soldCount: -1, createdAt: -1 },
-    'price-low': { price: 1 },
-    'price-high': { price: -1 },
+    "price-low": { price: 1 },
+    "price-high": { price: -1 },
     name: { name: 1 },
     newest: { createdAt: -1 },
   };
@@ -44,7 +49,10 @@ export const listProducts = asyncHandler(async (req, res) => {
   const skip = (pageNum - 1) * limitNum;
 
   const [items, total] = await Promise.all([
-    Product.find(filter).sort(sortMap[sort] || sortMap.featured).skip(skip).limit(limitNum),
+    Product.find(filter)
+      .sort(sortMap[sort] || sortMap.featured)
+      .skip(skip)
+      .limit(limitNum),
     Product.countDocuments(filter),
   ]);
 
@@ -66,7 +74,8 @@ export const getProduct = asyncHandler(async (req, res) => {
     ? await Product.findById(slugOrId)
     : await Product.findOne({ slug: slugOrId });
 
-  if (!product || !product.isActive) throw ApiError.notFound('Product not found');
+  if (!product || !product.isActive)
+    throw ApiError.notFound("Product not found");
 
   const related = await Product.find({
     _id: { $ne: product._id },
@@ -99,12 +108,14 @@ function serializeProduct(p) {
     compareAt: p.compareAt,
     images: p.images,
     heroImage: p.heroImage,
-    
-    // NEW: Include colorImages
-    colorImages: p.colorImages instanceof Map ? Object.fromEntries(p.colorImages) : p.colorImages,
-    
+    garmentType: p.garmentType,
+    colorImages:
+      p.colorImages instanceof Map
+        ? Object.fromEntries(p.colorImages)
+        : p.colorImages,
     colors: p.colors,
-    colorHex: p.colorHex instanceof Map ? Object.fromEntries(p.colorHex) : p.colorHex,
+    colorHex:
+      p.colorHex instanceof Map ? Object.fromEntries(p.colorHex) : p.colorHex,
     sizes: p.sizes,
     categories: p.categories,
     rating: p.rating,

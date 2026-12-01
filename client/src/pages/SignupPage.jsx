@@ -133,7 +133,7 @@ export default function SignupPage() {
     <AuthLayout
       variant="left"
       eyebrow="JOIN THE STORY"
-      headline={<>Pehno<br /><em>yaaden.</em></>}
+      headline={<>Pehno<br /><em>yaadein.</em></>}
       sub="Create your account and start collecting memories."
       photos={[
         'assets/images/shopbystory/golawalekigali.jpeg',

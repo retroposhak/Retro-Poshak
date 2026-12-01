@@ -146,41 +146,53 @@ export default function CheckoutPage() {
       return;
     }
 
-    const rzpOrder = await paymentService.createRazorpayOrder(order.orderId);
+    try {
+      const rzpOrder = await paymentService.createRazorpayOrder(order.orderId);
 
-    const options = {
-      key: rzpOrder.keyId,
-      amount: rzpOrder.amount,
-      currency: rzpOrder.currency,
-      name: 'Retro Poshak',
-      description: `Order #${order.orderId}`,
-      order_id: rzpOrder.id,
-      prefill: {
-        name: user.name,
-        email: user.email,
-        contact: user.phone || '',
-      },
-      theme: { color: '#b33a3a' },
-      handler: async (response) => {
-        try {
-          await paymentService.verify({
-            razorpay_order_id: response.razorpay_order_id,
-            razorpay_payment_id: response.razorpay_payment_id,
-            razorpay_signature: response.razorpay_signature,
-          });
-          await refresh();
-          navigate(`/order-success/${order.orderId}`, { replace: true });
-        } catch (e) {
-          toast.error('Payment verification failed — contact support with order ID ' + order.orderId);
-        }
-      },
-      modal: {
-        ondismiss: () => toast('Payment cancelled', { icon: '⚠️' }),
-      },
-    };
+      const options = {
+        key: rzpOrder.keyId,
+        amount: rzpOrder.amount,
+        currency: rzpOrder.currency,
+        name: 'Retro Poshak',
+        description: `Order #${order.orderId}`,
+        order_id: rzpOrder.id,
+        prefill: {
+          name: user.name,
+          email: user.email,
+          contact: user.phone || '',
+        },
+        theme: { color: '#b33a3a' },
+        handler: async (response) => {
+          try {
+            await paymentService.verify({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+            await refresh();
+            navigate(`/order-success/${order.orderId}`, { replace: true });
+          } catch (e) {
+            toast.error('Payment verification failed — contact support with order ID ' + order.orderId);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            toast('Payment cancelled', { icon: '⚠️' });
+            setPlacing(false);
+          },
+        },
+      };
 
-    const rzp = new window.Razorpay(options);
-    rzp.open();
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', function (response){
+        toast.error('Payment failed: ' + response.error.description);
+        setPlacing(false);
+      });
+      rzp.open();
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Failed to initialize payment');
+      setPlacing(false);
+    }
   };
 
   if (!items || items.length === 0) return null;
@@ -189,7 +201,6 @@ export default function CheckoutPage() {
     <main className="bg-[#F7F3EC] min-h-screen py-16">
       <div className="container-page">
         
-        {/* Header */}
         <div className="mb-12">
           <h1 className="font-serif text-5xl md:text-6xl text-[#1A1715]">Checkout<span className="text-[#b33a3a]">.</span></h1>
           <p className="mt-3 text-sm text-[#1A1715]/50 font-sans tracking-wide">Complete your details to place the order.</p>
@@ -197,7 +208,6 @@ export default function CheckoutPage() {
 
         <div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] xl:gap-16 items-start">
           
-          {/* ═══════════ LEFT: CHECKOUT FORM ═══════════ */}
           <motion.form 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -206,7 +216,6 @@ export default function CheckoutPage() {
             className="space-y-8"
           >
             
-            {/* Shipping Address Section */}
             <div className="bg-[#FCFAF5] border border-[#1A1715]/10 rounded-3xl p-6 sm:p-8 shadow-sm">
               <div className="flex items-center gap-3 mb-6 border-b border-[#1A1715]/10 pb-4">
                 <Truck size={20} className="text-[#1A1715]/40" />
@@ -225,7 +234,6 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            {/* Payment Method Section */}
             <div className="bg-[#FCFAF5] border border-[#1A1715]/10 rounded-3xl p-6 sm:p-8 shadow-sm">
               <div className="flex items-center gap-3 mb-6 border-b border-[#1A1715]/10 pb-4">
                 <CreditCard size={20} className="text-[#1A1715]/40" />
@@ -252,7 +260,6 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            {/* Submit Button */}
             <button 
               type="submit" 
               disabled={placing} 
@@ -263,7 +270,6 @@ export default function CheckoutPage() {
             </button>
           </motion.form>
 
-          {/* ═══════════ RIGHT: ORDER SUMMARY ═══════════ */}
           <motion.aside 
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
@@ -272,7 +278,6 @@ export default function CheckoutPage() {
           >
             <h2 className="font-serif text-2xl text-[#1A1715] border-b border-[#1A1715]/10 pb-4 mb-6">Order Summary</h2>
 
-            {/* Items */}
             <div className="space-y-4 mb-6 max-h-64 overflow-y-auto hide-scrollbar">
               {items.map((i) => (
                 <div key={`${i.productId}-${i.size}-${i.colour}`} className="flex gap-4">
@@ -290,7 +295,6 @@ export default function CheckoutPage() {
               ))}
             </div>
 
-            {/* Coupon */}
             <div className="border-t border-[#1A1715]/10 pt-6 mb-6">
               <div className="flex items-center gap-2 mb-3">
                 <Tag size={16} className="text-[#1A1715]/50" />
@@ -336,7 +340,6 @@ export default function CheckoutPage() {
               {couponError && <p className="mt-2 text-xs text-[#b33a3a]">{couponError}</p>}
             </div>
 
-            {/* Totals */}
             <div className="space-y-3 border-t border-[#1A1715]/10 pt-6 text-sm font-sans">
               <Row label="Subtotal" value={formatINR(discountedTotals.subtotal)} />
               <Row label="Shipping" value={discountedTotals.shipping === 0 ? 'FREE' : formatINR(discountedTotals.shipping)} />

@@ -1,46 +1,64 @@
 // src/utils/blogImages.js
-// Central registry of premium, brand-supplied images for blog stories.
-// Each key is the post slug; value is the cover image path.
-// Swap paths here as brand assets are finalized — the UI reads from this map.
 
 export const BLOG_COVER_IMAGES = {
-  'doston-ki-baithak':        '/assets/images/blog/doston-ki-baithak-cover.jpeg',
-  'woh-gaane-woh-din':        '/assets/images/blog/woh-gaane-woh-din-cover.jpeg',
-  'gali-cricket':             '/assets/images/blog/gali-cricket-cover.jpeg',
-  'school-ka-vosafar':        '/assets/images/blog/school-ka-vosafar-cover.jpeg',
-  'chai-tapri-tales':         '/assets/images/blog/chai-tapri-tales-cover.jpeg',
-  'vintage-radio-ke-gaane':   '/assets/images/blog/vintage-radio-cover.jpeg',
-  'summer-chhuttiyon-ki-yaad': '/assets/images/blog/summer-chhuttiyan-cover.jpeg',
-  'cycle-ki-ghanti':          '/assets/images/blog/cycle-ki-ghanti-cover.jpeg',
-  'purani-photo-album':       '/assets/images/blog/purani-photo-album-cover.jpeg',
-  'nukkad-ki-baithak':        '/assets/images/blog/nukkad-ki-baithak-cover.jpeg',
-  // Add new story → slug mapping here when new stories are published.
+  'the-soundtrack-of-our-childhood':  '/assets/images/blog/The Soundtrack of Our Childhood.png',
+  'gali-cricket-and-golden-evenings': '/assets/images/blog/Gali Cricket and Golden Evenings.png',
+  'the-magic-of-gola-walas':          '/assets/images/blog/The Magic of Gola Walas.png',
+  'those-long-calls-from-red-booths': '/assets/images/blog/Those Long Calls from Red Booths.png',
+  'summer-vacations-at-nanis-house':  '/assets/images/blog/Summer Vacations at Nanis House.png',
+  'the-corner-chai-stall-chronicles': '/assets/images/blog/The Corner Chai Stall Chronicles.png',
+  'letters-we-never-sent':            '/assets/images/blog/Letters We Never Sent.png',
+  'what-the-monsoons-taught-us':      '/assets/images/blog/What the Monsoons Taught Us.png',
+  'the-old-photo-album':              '/assets/images/blog/The Old Photo Album.png',
+  'doordarshan-sundays':              '/assets/images/blog/Doordarshan Sundays.png',
+  'the-cycle-repairwala':             '/assets/images/blog/The Cycle Repairwala.png',
+  'notebooks-and-ink-stains':         '/assets/images/blog/Notebooks and Ink Stains.png',
 };
 
-// Ordered list used by the hero polaroids — brand-supplied decorative shots.
-export const BLOG_HERO_POLAROIDS = [
-  {
-    src: '/assets/images/blog/hero-polaroid-1.jpeg',
-    alt: 'Gali cricket — childhood memories',
-  },
-  {
-    src: '/assets/images/blog/hero-polaroid-2.jpeg',
-    alt: 'School ka vosafar — nostalgia',
-  },
-];
+export const BLOG_HERO_IMAGES = {
+  desktop: '/assets/images/blog-desktop.png',
+  mobile:  '/assets/images/blog-mobile.png',
+  alt:     'Stories from Yesteryear — Retro Poshak blog hero',
+};
 
-// Neutral fallback if an image fails to load (keeps grid layout stable).
-export const BLOG_IMAGE_FALLBACK = '/assets/images/blog/fallback-cover.jpeg';
+// NEUTRAL fallback — inline SVG, no file needed, unmistakably a placeholder.
+export const BLOG_IMAGE_FALLBACK =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+      <rect width="800" height="600" fill="#FCFAF5"/>
+      <text x="400" y="300" font-family="Georgia,serif" font-size="42"
+        fill="#1A1715" opacity="0.25" text-anchor="middle"
+        dominant-baseline="middle">Retro Poshak</text>
+    </svg>`
+  );
 
-/**
- * Resolve a cover image for a post.
- * Priority: post.coverImage (from CMS) → registry by slug → neutral fallback.
- */
+export function encodeImagePath(path) {
+  if (!path) return '';
+  if (path.startsWith('data:')) return path;           // pass data URIs through
+  if (path.startsWith('http://') || path.startsWith('https://')) {
+    return encodeURI(path);
+  }
+  const withSlash = path.startsWith('/') ? path : `/${path}`;
+  return encodeURI(withSlash);
+}
+
 export function resolveCoverImage(post) {
   if (!post) return BLOG_IMAGE_FALLBACK;
-  if (post.coverImage) return post.coverImage;
+
+  // 1. Prefer API field IF it looks like a real image extension
+  if (
+    typeof post.coverImage === 'string' &&
+    /\.(png|jpe?g|webp|avif|gif|svg)$/i.test(post.coverImage)
+  ) {
+    return post.coverImage;
+  }
+
+  // 2. Registry by slug
   if (post.slug && BLOG_COVER_IMAGES[post.slug]) {
     return BLOG_COVER_IMAGES[post.slug];
   }
+
+  // 3. Neutral
   return BLOG_IMAGE_FALLBACK;
 }

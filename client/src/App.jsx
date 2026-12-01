@@ -64,6 +64,21 @@ function RouteFallback() {
   );
 }
 
+// ✅ New component to force scroll to top on route change
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: "instant", // "instant" ensures no weird scrolling animation between pages
+    });
+  }, [pathname]);
+
+  return null;
+}
+
 export default function App() {
   const location = useLocation();
 
@@ -77,6 +92,9 @@ export default function App() {
       <CartProvider>
         <WishlistProvider>
           <div className="min-h-dvh flex flex-col bg-[#F7F3EC]">
+            {/* ✅ Added ScrollToTop here so it runs on every page navigation */}
+            <ScrollToTop />
+
             {!isAuthPage && !isAdminPage && <Navbar />}
             <main className="flex-1">
               <Suspense fallback={<RouteFallback />}>
@@ -248,7 +266,7 @@ function Navbar() {
       {/* Animated Announcement Ticker */}
       <div className="bg-[#1A1715] text-[#C8A97E] text-[10px] font-cond uppercase tracking-[0.2em] py-2.5 overflow-hidden border-b border-[#C8A97E]/20 flex">
         <div className="animate-marquee whitespace-nowrap inline-block">
-          <span className="mx-4">Free shipping on orders above ₹1499</span> •
+          <span className="mx-4">Free shipping on orders above ₹2499</span> •
           <span className="mx-4">Get 5% off on prepaid orders</span> •
           <span className="mx-4">COD available across India</span> •
           <span className="mx-4">New drops every Friday</span> •
@@ -471,9 +489,9 @@ function Footer() {
 
   return (
     <footer className="relative bg-[#1A1715] text-[#F7F3EC] pt-20 pb-10 overflow-hidden border-t border-[#C8A97E]/20">
-      {/* Watermark Background */}
+      {/* Watermark Background - Fixed spelling from YAADEN to YAADEIN */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 text-[200px] md:text-[300px] font-display text-white/[0.02] pointer-events-none select-none tracking-tighter mix-blend-overlay">
-        YAADEN
+        YAADEIN
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">

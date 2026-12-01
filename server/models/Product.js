@@ -13,41 +13,35 @@ const variantSchema = new mongoose.Schema(
 
 const productSchema = new mongoose.Schema(
   {
-    // Display
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
     subtitle: { type: String, default: '' },
     description: { type: String, default: '' },
+    
+    // NEW: Helps with sorting (Hoodies on top) and related products
+    garmentType: { type: String, enum: ['Hoodie', 'T-Shirt'], default: 'T-Shirt' },
 
-    // Pricing (all in ₹, integer paise avoided for INR whole-rupee products)
     price: { type: Number, required: true, min: 0 },
     compareAt: { type: Number, default: 0, min: 0 },
 
-    // Media
     images: { type: [String], default: [] },
     heroImage: { type: String, default: '' },
-    
-    // NEW: Map colors to specific images
     colorImages: { type: Map, of: [String], default: {} },
 
-    // Variants
     colors: { type: [String], default: [] },
     colorHex: { type: Map, of: String, default: {} },
     sizes: { type: [String], enum: SIZES, default: ['S', 'M', 'L', 'XL', 'XXL'] },
     variants: { type: [variantSchema], default: [] },
 
-    // Story / merchandising
     categories: {
       type: [{ type: String, enum: COLLECTIONS }],
       default: [],
     },
     tags: { type: [String], default: [] },
 
-    // Aggregates
     rating: { type: Number, default: 0, min: 0, max: 5 },
     reviewCount: { type: Number, default: 0, min: 0 },
 
-    // State
     isActive: { type: Boolean, default: true },
     isFeatured: { type: Boolean, default: false },
     soldCount: { type: Number, default: 0 },
@@ -55,7 +49,6 @@ const productSchema = new mongoose.Schema(
   { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } }
 );
 
-// Helpers
 productSchema.virtual('stock').get(function () {
   return this.variants.reduce((sum, v) => sum + (v.stock || 0), 0);
 });
@@ -69,7 +62,6 @@ productSchema.methods.hexFor = function (colour) {
   return this.colorHex?.[colour] || COLOR_HEX[colour] || '#cccccc';
 };
 
-// Indexes
 productSchema.index({ name: 'text', subtitle: 'text', description: 'text', tags: 'text' });
 productSchema.index({ price: 1 });
 productSchema.index({ categories: 1 });

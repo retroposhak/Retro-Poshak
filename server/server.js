@@ -1,16 +1,20 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
+import mongoose from 'mongoose';
 
 const app = createApp();
 
 // This function is what Vercel will call for every request
 export default async function handler(req, res) {
   try {
-    // 1. Await the connection BEFORE letting Express handle the request
-    await connectDB();
+    // ✅ Only connect if we are not already connected
+    // This prevents connection limits from being exceeded on Vercel
+    if (mongoose.connection.readyState !== 1) {
+      await connectDB();
+    }
     
-    // 2. Pass the request to the Express app
+    // Pass the request to the Express app
     return app(req, res);
   } catch (error) {
     console.error('[server] Database connection failed:', error);

@@ -10,9 +10,6 @@ import { ORDER_STATUS, COLOR_HEX } from '../utils/constants.js';
 import { uploadToCloudinary } from '../middleware/upload.js';
 import { restoreStock } from '../services/stockService.js';
 
-/* ─────────────────────────────────────────────────────────────
-   Helpers
-   ───────────────────────────────────────────────────────────── */
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 
 function slugify(name) {
@@ -31,12 +28,6 @@ function assertValidId(id) {
 
 const DEFAULT_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 
-/**
- * Build variant rows for a product.
- * - If colours are provided, one row per colour × size.
- * - If NO colours are provided, create rows under a single fallback colour
- *   so the product always has inventory rows (fixes "can't add product").
- */
 function buildVariants({ slug, colours, sizes, defaultStock, variantStocks }) {
   const finalColours = (colours && colours.length) ? colours : ['Default'];
   const finalSizes = (sizes && sizes.length) ? sizes : DEFAULT_SIZES;
@@ -60,9 +51,6 @@ function buildVariants({ slug, colours, sizes, defaultStock, variantStocks }) {
   return { variants: rows, colours: finalColours, sizes: finalSizes };
 }
 
-/* ─────────────────────────────────────────────────────────────
-   Stats
-   ───────────────────────────────────────────────────────────── */
 export const stats = asyncHandler(async (_req, res) => {
   const [revenueAgg, orderCount, customerCount, lowStock, recentOrders] = await Promise.all([
     Order.aggregate([
@@ -93,9 +81,6 @@ export const stats = asyncHandler(async (_req, res) => {
   });
 });
 
-/* ─────────────────────────────────────────────────────────────
-   Products
-   ───────────────────────────────────────────────────────────── */
 export const listProducts = asyncHandler(async (req, res) => {
   const { q = '', page = 1, limit = 20 } = req.query;
   const filter = {};
@@ -142,6 +127,7 @@ export const createProduct = asyncHandler(async (req, res) => {
     slug,
     subtitle: body.subtitle || '',
     description: body.description || '',
+    garmentType: body.garmentType || 'T-Shirt', // NEW
     price: Number(body.price),
     compareAt: Number(body.compareAt || 0),
     images: body.images || [],
@@ -168,7 +154,6 @@ export const updateProduct = asyncHandler(async (req, res) => {
 
   const b = req.body;
 
-  // ── Rename: also re-slugify + handle collisions ──
   if (b.name && b.name.trim() !== product.name) {
     const newSlug = slugify(b.name);
     if (newSlug !== product.slug) {
@@ -181,12 +166,11 @@ export const updateProduct = asyncHandler(async (req, res) => {
 
   if (b.subtitle !== undefined) product.subtitle = b.subtitle;
   if (b.description !== undefined) product.description = b.description;
+  if (b.garmentType !== undefined) product.garmentType = b.garmentType; // NEW
   if (b.price !== undefined) product.price = Number(b.price);
   if (b.compareAt !== undefined) product.compareAt = Number(b.compareAt);
 
-  // ── Arrays: use !== undefined so empty array still updates ──
   if (b.categories !== undefined) product.categories = b.categories;
-
   if (b.isFeatured !== undefined) product.isFeatured = !!b.isFeatured;
   if (b.isActive !== undefined) product.isActive = !!b.isActive;
 
@@ -196,7 +180,6 @@ export const updateProduct = asyncHandler(async (req, res) => {
   }
   if (b.colorImages !== undefined) product.colorImages = b.colorImages;
 
-  // ── Variant stock updates (existing variants only) ──
   if (b.variantStocks && typeof b.variantStocks === 'object') {
     for (const v of product.variants) {
       const key = `${v.colour}|${v.size}`;
@@ -206,7 +189,6 @@ export const updateProduct = asyncHandler(async (req, res) => {
     }
   }
 
-  // ── If colours/sizes changed, rebuild the matrix (preserve existing stock) ──
   const coloursChanged = Array.isArray(b.colors) && b.colors.join('|') !== (product.colors || []).join('|');
   const sizesChanged = Array.isArray(b.sizes) && b.sizes.join('|') !== (product.sizes || []).join('|');
 
@@ -257,17 +239,11 @@ export const uploadImages = asyncHandler(async (req, res) => {
   res.json({ success: true, urls });
 });
 
-/* ─────────────────────────────────────────────────────────────
-   Categories
-   ───────────────────────────────────────────────────────────── */
 export const listCategories = asyncHandler(async (_req, res) => {
   const cats = await Category.find().sort({ order: 1 });
   res.json({ success: true, categories: cats });
 });
 
-/* ─────────────────────────────────────────────────────────────
-   Orders
-   ───────────────────────────────────────────────────────────── */
 export const listOrders = asyncHandler(async (req, res) => {
   const { status = '', page = 1, limit = 20 } = req.query;
   const filter = {};
@@ -330,9 +306,6 @@ export const updateOrderTracking = asyncHandler(async (req, res) => {
   res.json({ success: true, order });
 });
 
-/* ─────────────────────────────────────────────────────────────
-   Users
-   ───────────────────────────────────────────────────────────── */
 export const listUsers = asyncHandler(async (req, res) => {
   const { q = '', page = 1, limit = 20 } = req.query;
   const filter = { role: 'customer' };
@@ -355,9 +328,6 @@ export const listUsers = asyncHandler(async (req, res) => {
   });
 });
 
-/* ─────────────────────────────────────────────────────────────
-   Coupons
-   ───────────────────────────────────────────────────────────── */
 export const listCoupons = asyncHandler(async (_req, res) => {
   const coupons = await Coupon.find().sort({ createdAt: -1 });
   res.json({ success: true, coupons });

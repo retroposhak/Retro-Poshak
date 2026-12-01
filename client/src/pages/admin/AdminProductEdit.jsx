@@ -5,11 +5,15 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, UploadCloud, X } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 
-const ALL_COLORS = ['Beige', 'Navy Blue', 'Black', 'Charcoal Grey'];
+const ALL_COLORS = ['Beige', 'Navy Blue', 'Black', 'Charcoal Grey', 'OffWhite'];
 const ALL_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 
+// ✅ FIXED: Correctly resolves Cloudinary URLs vs local paths
 const resolveImage = (src) => {
   if (!src) return null;
+  if (src.startsWith('http://') || src.startsWith('https://')) {
+    return src; // Return absolute URLs as-is
+  }
   const clean = String(src).replace(/^\/+/, '');
   return `/${clean}`;
 };
@@ -25,6 +29,7 @@ export default function AdminProductEdit() {
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState({
     name: '', subtitle: '', description: '', price: '', compareAt: '',
+    garmentType: 'T-Shirt', // NEW
     images: [], colors: [], sizes: ['S', 'M', 'L', 'XL', 'XXL'],
     categories: [], isFeatured: false, isActive: true,
     defaultStock: 8, variantStocks: {},
@@ -39,6 +44,7 @@ export default function AdminProductEdit() {
           (p.variants || []).forEach((v) => { stocks[`${v.colour}|${v.size}`] = v.stock; });
           setForm({
             name: p.name || '', subtitle: p.subtitle || '', description: p.description || '',
+            garmentType: p.garmentType || 'T-Shirt', // NEW
             price: p.price ?? '', compareAt: p.compareAt || '',
             images: p.images || [],
             colors: p.colors || [], sizes: p.sizes || ALL_SIZES,
@@ -81,7 +87,7 @@ export default function AdminProductEdit() {
       setForm((f) => ({ ...f, images: [...f.images, ...urls] }));
       toast.success(`${urls.length} image${urls.length > 1 ? 's' : ''} uploaded`);
     } catch (err) {
-      toast.error(err.message || 'Upload failed');
+      toast.error(err.message || 'Upload failed. Check Cloudinary credentials.');
     } finally {
       setUploading(false);
       e.target.value = '';
@@ -99,11 +105,11 @@ export default function AdminProductEdit() {
 
     setSaving(true);
     try {
-      // Send ALL editable fields — server handles diffing
       const payload = {
         name: form.name.trim(),
         subtitle: form.subtitle,
         description: form.description,
+        garmentType: form.garmentType, // NEW
         price: Number(form.price),
         compareAt: Number(form.compareAt || 0),
         images: form.images,
@@ -147,8 +153,24 @@ export default function AdminProductEdit() {
       <form onSubmit={handleSubmit} className="space-y-8">
         <Section title="Basic Details">
           <Input label="Product Name *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
-          <Input label="Subtitle" value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} />
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="mb-2 block text-[11px] font-bold uppercase tracking-wide2 text-ink-soft">Garment Type *</label>
+              <select 
+                value={form.garmentType} 
+                onChange={(e) => setForm({ ...form, garmentType: e.target.value })} 
+                className="input bg-cream-50 focus:bg-white shadow-sm cursor-pointer"
+              >
+                <option value="T-Shirt">T-Shirt</option>
+                <option value="Hoodie">Hoodie</option>
+              </select>
+            </div>
+            <Input label="Subtitle" value={form.subtitle} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} />
+          </div>
+
           <Textarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} />
+          
           <div className="grid grid-cols-2 gap-6">
             <Input label="Price (₹) *" type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required />
             <Input label="Compare At (₹)" type="number" value={form.compareAt} onChange={(e) => setForm({ ...form, compareAt: e.target.value })} />

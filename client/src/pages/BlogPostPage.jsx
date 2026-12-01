@@ -5,14 +5,11 @@ import { postService } from '../services/postService';
 import BlogBody from '../components/blog/BlogBody';
 import BlogCard from '../components/blog/BlogCard';
 import { ArrowLeft } from 'lucide-react';
-import { resolveCoverImage, BLOG_IMAGE_FALLBACK } from '../utils/blogImages';
-
-const getImageUrl = (path) => {
-  if (!path) return BLOG_IMAGE_FALLBACK;
-  if (path.startsWith('http')) return path;
-  const formattedPath = path.startsWith('/') ? path : `/${path}`;
-  return formattedPath.replace(/ /g, '%20');
-};
+import {
+  resolveCoverImage,
+  BLOG_IMAGE_FALLBACK,
+  encodeImagePath,
+} from '../utils/blogImages';
 
 export default function BlogPostPage() {
   const { slug } = useParams();
@@ -56,11 +53,10 @@ export default function BlogPostPage() {
   }
 
   const { post, related } = data;
-  const heroSrc = getImageUrl(resolveCoverImage(post));
+  const heroSrc = encodeImagePath(resolveCoverImage(post));
 
   return (
     <main className="bg-[#F7F3EC] min-h-screen pb-24">
-      {/* Animated Reading Progress Bar */}
       <motion.div
         className="fixed top-0 left-0 right-0 z-50 h-1 bg-[#b33a3a] origin-left"
         style={{ scaleX }}
@@ -107,7 +103,6 @@ export default function BlogPostPage() {
           </div>
         </motion.div>
 
-        {/* Hero Image */}
         {heroSrc && (
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
@@ -122,13 +117,12 @@ export default function BlogPostPage() {
               onError={(e) => {
                 if (e.currentTarget.dataset.fallback === '1') return;
                 e.currentTarget.dataset.fallback = '1';
-                e.currentTarget.src = BLOG_IMAGE_FALLBACK;
+                e.currentTarget.src = encodeImagePath(BLOG_IMAGE_FALLBACK);
               }}
             />
           </motion.div>
         )}
 
-        {/* Article Content */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -138,7 +132,6 @@ export default function BlogPostPage() {
           <BlogBody blocks={post.content} />
         </motion.div>
 
-        {/* CTA Box */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -159,7 +152,6 @@ export default function BlogPostPage() {
         </motion.div>
       </article>
 
-      {/* Related Posts */}
       {related.length > 0 && (
         <section className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 mt-24 pt-16 border-t border-[#1A1715]/10">
           <h2 className="font-serif text-3xl text-[#1A1715] mb-10 text-center">Keep Reading</h2>

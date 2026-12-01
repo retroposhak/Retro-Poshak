@@ -1,6 +1,7 @@
 import { Post } from '../models/Post.js';
 
-// ── From js/blog.js ─────────────────────────────
+// ── Story catalogue ──
+// `image` must match exactly what's on disk in client/public/assets/images/blog/
 const POSTS = [
   {
     id: 1,
@@ -9,7 +10,7 @@ const POSTS = [
     category: 'childhood',
     categoryLabel: 'Childhood',
     date: '2025-09-12',
-    image: 'assets/images/blog/wohgaanewohdin.jpeg',
+    image: 'assets/images/blog/The Soundtrack of Our Childhood.png',
   },
   {
     id: 2,
@@ -18,7 +19,7 @@ const POSTS = [
     category: 'indian-streets',
     categoryLabel: 'Indian Streets',
     date: '2025-09-05',
-    image: 'assets/images/blog/galicricket.jpeg',
+    image: 'assets/images/blog/Gali Cricket and Golden Evenings.png',
   },
   {
     id: 3,
@@ -27,7 +28,7 @@ const POSTS = [
     category: 'people-places',
     categoryLabel: 'People & Places',
     date: '2025-08-28',
-    image: 'assets/images/blog/golawalekigali.jpeg',
+    image: 'assets/images/blog/The Magic of Gola Walas.png',
   },
   {
     id: 4,
@@ -36,7 +37,7 @@ const POSTS = [
     category: 'vintage-things',
     categoryLabel: 'Vintage Things',
     date: '2025-08-18',
-    image: 'assets/images/blog/wohlambicalls.jpeg',
+    image: 'assets/images/blog/Those Long Calls from Red Booths.png',
   },
   {
     id: 5,
@@ -45,7 +46,9 @@ const POSTS = [
     category: 'childhood',
     categoryLabel: 'Childhood',
     date: '2025-08-10',
-    image: 'assets/images/blog/post-5.jpg',
+    // File on disk is "Nanis House.png" — no apostrophe. Slugify drops the apostrophe,
+    // so the slug becomes "summer-vacations-at-nanis-house" (matches blogImages.js key).
+    image: 'assets/images/blog/Summer Vacations at Nanis House.png',
   },
   {
     id: 6,
@@ -54,7 +57,7 @@ const POSTS = [
     category: 'indian-streets',
     categoryLabel: 'Indian Streets',
     date: '2025-08-02',
-    image: 'assets/images/blog/ekchaihazaarkisse.jpeg',
+    image: 'assets/images/blog/The Corner Chai Stall Chronicles.png',
   },
   {
     id: 7,
@@ -63,7 +66,7 @@ const POSTS = [
     category: 'vintage-things',
     categoryLabel: 'Vintage Things',
     date: '2025-07-24',
-    image: 'assets/images/blog/post-7.jpg',
+    image: 'assets/images/blog/Letters We Never Sent.png',
   },
   {
     id: 8,
@@ -72,7 +75,7 @@ const POSTS = [
     category: 'life-lessons',
     categoryLabel: 'Life Lessons',
     date: '2025-07-16',
-    image: 'assets/images/blog/post-8.jpg',
+    image: 'assets/images/blog/What the Monsoons Taught Us.png',
   },
   {
     id: 9,
@@ -81,7 +84,7 @@ const POSTS = [
     category: 'people-places',
     categoryLabel: 'People & Places',
     date: '2025-07-08',
-    image: 'assets/images/blog/dostonkibaithak.jpeg',
+    image: 'assets/images/blog/The Old Photo Album.png',
   },
   {
     id: 10,
@@ -90,7 +93,7 @@ const POSTS = [
     category: 'childhood',
     categoryLabel: 'Childhood',
     date: '2025-06-30',
-    image: 'assets/images/blog/post-10.jpg',
+    image: 'assets/images/blog/Doordarshan Sundays.png',
   },
   {
     id: 11,
@@ -99,7 +102,7 @@ const POSTS = [
     category: 'people-places',
     categoryLabel: 'People & Places',
     date: '2025-06-22',
-    image: 'assets/images/blog/schoolkavosafar.jpeg',
+    image: 'assets/images/blog/The Cycle Repairwala.png',
   },
   {
     id: 12,
@@ -108,11 +111,11 @@ const POSTS = [
     category: 'vintage-things',
     categoryLabel: 'Vintage Things',
     date: '2025-06-14',
-    image: 'assets/images/blog/post-12.jpg',
+    image: 'assets/images/blog/Notebooks and Ink Stains.png',
   },
 ];
 
-// ── From js/blog-post.js — the 4 custom bodies ──
+// ── 4 hand-written bodies ──
 const BODIES = {
   1: {
     readTime: 5,
@@ -171,7 +174,7 @@ const BODIES = {
   },
 };
 
-// ── From js/blog-post.js — the generic fallback body ──
+// ── Generic body for stories without a custom one ──
 const FALLBACK = {
   readTime: 4,
   content: [
@@ -185,11 +188,17 @@ const FALLBACK = {
   ],
 };
 
+/**
+ * Slugify — drops apostrophes so "Nani's House" → "nanis-house"
+ * (not "nani-s-house"). This matches both the file on disk and the
+ * client's BLOG_COVER_IMAGES registry keys.
+ */
 function slugify(title) {
   return title
     .toLowerCase()
+    .replace(/['\u2019]/g, '')       // drop straight and curly apostrophes
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
+    .replace(/^-+|-+$/g, '');
 }
 
 export async function seedPosts({ reset = true } = {}) {
@@ -218,8 +227,27 @@ export async function seedPosts({ reset = true } = {}) {
   const inserted = await Post.insertMany(docs);
   console.log(`[seed] Inserted ${inserted.length} posts`);
   inserted.forEach((p) =>
-    console.log(`        · ${p.title} (${p.content.length} blocks)`)
+    console.log(`        · ${p.title} → slug: ${p.slug}`)
   );
 
   return { posts: inserted.length };
+}
+
+// ── Allow running directly:  node scripts/seedPosts.js ──
+if (
+  import.meta.url === `file://${process.argv[1]}` ||
+  process.argv[1]?.endsWith('seedPosts.js')
+) {
+  (async () => {
+    try {
+      const { connectDB, disconnectDB } = await import('../config/db.js');
+      await connectDB();
+      await seedPosts({ reset: true });
+      await disconnectDB();
+      process.exit(0);
+    } catch (err) {
+      console.error('[seed:posts] Failed:', err);
+      process.exit(1);
+    }
+  })();
 }

@@ -4,7 +4,7 @@ import { Search } from 'lucide-react';
 import { postService } from '../services/postService';
 import BlogCard from '../components/blog/BlogCard';
 import useDebounce from '../hooks/useDebounce';
-import { BLOG_HERO_POLAROIDS } from '../utils/blogImages';
+import { BLOG_HERO_IMAGES, encodeImagePath } from '../utils/blogImages';
 
 const CATEGORIES = [
   { slug: '', label: 'All Posts' },
@@ -23,13 +23,6 @@ const staggerContainer = {
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] } },
-};
-
-const getImageUrl = (path) => {
-  if (!path) return '';
-  if (path.startsWith('http')) return path;
-  const formattedPath = path.startsWith('/') ? path : `/${path}`;
-  return formattedPath.replace(/ /g, '%20');
 };
 
 export default function BlogListPage() {
@@ -52,47 +45,33 @@ export default function BlogListPage() {
     <main className="bg-[#F7F3EC] min-h-screen overflow-hidden">
       {/* ═══════════ HERO SECTION ═══════════ */}
       <section className="relative w-full flex flex-col justify-center bg-[#F7F3EC] pt-16 pb-12 lg:pt-24 lg:pb-16 overflow-hidden">
+        {/* Desktop / Mobile hero background image */}
+        <div className="absolute inset-0 pointer-events-none z-0">
+          <picture>
+            <source
+              media="(max-width: 767px)"
+              srcSet={encodeImagePath(BLOG_HERO_IMAGES.mobile)}
+            />
+            <img
+              src={encodeImagePath(BLOG_HERO_IMAGES.desktop)}
+              alt=""
+              aria-hidden="true"
+              className="w-full h-full object-cover opacity-40"
+              loading="eager"
+            />
+          </picture>
+          {/* Cream overlay so text stays readable on both variants */}
+          <div className="absolute inset-0 bg-[#F7F3EC]/70" />
+        </div>
+
         {/* Subtle Grain Overlay */}
         <div
-          className="absolute inset-0 pointer-events-none opacity-30 mix-blend-multiply"
+          className="absolute inset-0 pointer-events-none opacity-30 mix-blend-multiply z-0"
           style={{
             backgroundImage:
               'url("https://www.transparenttextures.com/patterns/cream-paper.png")',
           }}
         />
-
-        {/* Floating Polaroids (brand-supplied) */}
-        {BLOG_HERO_POLAROIDS[0] && (
-          <motion.div
-            animate={{ y: [0, -10, 0], rotate: [-8, -6, -8] }}
-            transition={{ repeat: Infinity, duration: 6, ease: 'easeInOut' }}
-            className="absolute left-4 top-10 md:left-10 md:top-16 w-32 md:w-48 bg-white p-2 pb-6 shadow-xl z-10 hidden md:block"
-          >
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-12 h-5 bg-[#C8A97E]/40 mix-blend-multiply" />
-            <img
-              src={getImageUrl(BLOG_HERO_POLAROIDS[0].src)}
-              alt={BLOG_HERO_POLAROIDS[0].alt}
-              className="w-full h-32 md:h-48 object-cover grayscale-[20%]"
-              onError={(e) => { e.currentTarget.style.display = 'none'; }}
-            />
-          </motion.div>
-        )}
-
-        {BLOG_HERO_POLAROIDS[1] && (
-          <motion.div
-            animate={{ y: [0, 10, 0], rotate: [5, 3, 5] }}
-            transition={{ repeat: Infinity, duration: 7, ease: 'easeInOut' }}
-            className="absolute left-16 bottom-10 md:left-24 md:bottom-20 w-32 md:w-48 bg-white p-2 pb-6 shadow-xl z-10 hidden lg:block"
-          >
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-12 h-5 bg-[#C8A97E]/40 mix-blend-multiply" />
-            <img
-              src={getImageUrl(BLOG_HERO_POLAROIDS[1].src)}
-              alt={BLOG_HERO_POLAROIDS[1].alt}
-              className="w-full h-32 md:h-48 object-cover grayscale-[20%]"
-              onError={(e) => { e.currentTarget.style.display = 'none'; }}
-            />
-          </motion.div>
-        )}
 
         {/* Hero Content */}
         <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
@@ -136,10 +115,9 @@ export default function BlogListPage() {
         </motion.div>
       </section>
 
-      {/* ═══════════ TOOLBAR (Tabs & Search) ═══════════ */}
+      {/* ═══════════ TOOLBAR ═══════════ */}
       <div className="border-y border-[#1A1715]/10 bg-[#F7F3EC]/95 backdrop-blur-md sticky top-0 z-30 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row items-center justify-between py-4 gap-4">
-          {/* Categories */}
           <div className="flex items-center overflow-x-auto hide-scrollbar w-full lg:w-auto gap-6 lg:gap-8">
             {CATEGORIES.map((c) => (
               <button
@@ -159,7 +137,6 @@ export default function BlogListPage() {
             ))}
           </div>
 
-          {/* Search */}
           <div className="relative w-full lg:w-72 group">
             <Search
               size={16}

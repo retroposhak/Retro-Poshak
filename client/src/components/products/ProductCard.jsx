@@ -6,7 +6,6 @@ import { useWishlist } from '../../context/WishlistContext';
 import toast from 'react-hot-toast';
 import { formatINR } from '../../utils/formatCurrency';
 
-// Safely encode paths for URLs, handling spaces and special chars like '&'
 const getImageUrl = (path) => {
   if (!path) return '';
   if (path.startsWith('http')) return path;
@@ -26,17 +25,13 @@ export default function ProductCard({ product, activeColors = [] }) {
 
   const wishlisted = isWishlisted(product.id);
 
-  // Determine which images to cycle through based on active filter
   const displayImages = useMemo(() => {
-    // If a color is actively filtered, show that color's images
     if (activeColors.length > 0) {
       const matchingColor = product.colors?.find((c) => activeColors.includes(c));
       if (matchingColor && product.colorImages?.[matchingColor]) {
         return product.colorImages[matchingColor];
       }
     }
-    // Otherwise, cycle through the default images. 
-    // We can safely fall back to the full list of images for the first color.
     return product.colorImages?.[product.colors?.[0]] || product.images || [];
   }, [product, activeColors]);
 
@@ -63,14 +58,12 @@ export default function ProductCard({ product, activeColors = [] }) {
     toast.success(wishlisted ? 'Removed from wishlist' : 'Saved to wishlist');
   };
 
-  // Use the explicitly set default image (heroImage) as the base, or the first image in the current cycle
   const displayImg = getImageUrl(
     (imgIdx === 0 ? product.heroImage : null) || 
     displayImages[imgIdx] || 
     product.heroImage
   );
 
-  // Reset image index if the filter changes
   useEffect(() => {
     setImgIdx(0);
   }, [displayImages]);
@@ -78,14 +71,14 @@ export default function ProductCard({ product, activeColors = [] }) {
   return (
     <Link 
       to={`/shop/${product.slug}`} 
-      className="group block relative"
+      className="group block relative flex flex-col"
       onMouseEnter={startCycle}
       onMouseLeave={stopCycle}
     >
       {/* ═══════════ IMAGE CONTAINER ═══════════ */}
-      <div className="relative aspect-[3/4] bg-[#EBE4D8] overflow-hidden mb-5 shadow-sm">
+      {/* Changed to object-contain and added padding so the design isn't cropped */}
+      <div className="relative aspect-[3/4] bg-[#EBE4D8] overflow-hidden mb-5 shadow-sm rounded-xl p-4 sm:p-6 transition-all duration-500 group-hover:bg-[#E5D9C5]">
         
-        {/* Main Image with smooth fade transition */}
         {displayImg ? (
           <motion.img
             key={displayImg}
@@ -95,7 +88,7 @@ export default function ProductCard({ product, activeColors = [] }) {
             src={displayImg}
             alt={product.name}
             loading="lazy"
-            className={`h-full w-full object-cover transition-transform duration-1000 ease-out ${hovered ? 'scale-110' : 'scale-100'}`}
+            className={`h-full w-full object-contain drop-shadow-xl transition-transform duration-1000 ease-out ${hovered ? 'scale-105' : 'scale-100'}`}
             onError={(e) => { 
               e.target.style.display = 'none'; 
               e.target.parentElement.classList.add('bg-cream-200');
@@ -105,10 +98,8 @@ export default function ProductCard({ product, activeColors = [] }) {
           <div className="h-full w-full bg-[#EBE4D8]" />
         )}
 
-        {/* Dark Overlay for better button visibility */}
         <div className={`absolute inset-0 bg-black/0 transition-colors duration-500 pointer-events-none ${hovered ? 'bg-black/5' : ''}`} />
 
-        {/* Wishlist Button */}
         <button
           onClick={handleWishlist}
           className="absolute top-3 right-3 h-9 w-9 bg-white/80 backdrop-blur-md rounded-full flex items-center justify-center hover:bg-white hover:scale-110 text-[#1A1715] transition-all z-10 shadow-md"
@@ -116,7 +107,6 @@ export default function ProductCard({ product, activeColors = [] }) {
           <Heart size={16} fill={wishlisted ? '#b33a3a' : 'none'} stroke={wishlisted ? '#b33a3a' : 'currentColor'} />
         </button>
 
-        {/* Quick Add Button (Slides up on hover) */}
         <button 
           onClick={(e) => {
             e.preventDefault();
@@ -130,7 +120,7 @@ export default function ProductCard({ product, activeColors = [] }) {
       </div>
 
       {/* ═══════════ PRODUCT INFO ═══════════ */}
-      <div className="px-1 relative">
+      <div className="px-1 relative mt-auto">
         <div className="flex justify-between items-start gap-2">
           <h3 className="font-serif text-xl text-[#1A1715] group-hover:text-[#b33a3a] transition-colors leading-tight">
             {product.name}
@@ -155,7 +145,6 @@ export default function ProductCard({ product, activeColors = [] }) {
             )}
           </div>
 
-          {/* Color Swatches */}
           {product.colors?.length > 0 && (
             <div className="flex gap-1.5">
               {product.colors.slice(0, 4).map((c) => (

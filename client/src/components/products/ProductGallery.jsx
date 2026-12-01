@@ -2,7 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import InnerImageZoom from 'react-inner-image-zoom';
 import 'react-inner-image-zoom/lib/styles.min.css';
 
-// Safely encode paths for URLs, handling spaces and special chars like '&'
+// Safely encode paths for URLs
 const getImageUrl = (path) => {
   if (!path) return '';
   if (path.startsWith('http')) return path;
@@ -47,7 +47,8 @@ export default function ProductGallery({ images = [], activeImage, setActiveImag
         </div>
       )}
 
-      <div className="relative flex-1 w-full bg-[#EBE4D8] overflow-hidden rounded-3xl shadow-xl">
+      {/* Main Image Container - Fixed to prevent cropping */}
+      <div className="relative flex-1 w-full bg-[#EBE4D8] overflow-hidden rounded-3xl shadow-xl p-4 sm:p-8">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeImage}
@@ -55,7 +56,7 @@ export default function ProductGallery({ images = [], activeImage, setActiveImag
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5, ease: "easeOut" }}
-            className="w-full h-auto"
+            className="w-full h-auto flex items-center justify-center min-h-[400px] max-h-[85vh]"
           >
             <InnerImageZoom
               src={getImageUrl(activeImage)}
@@ -65,9 +66,10 @@ export default function ProductGallery({ images = [], activeImage, setActiveImag
               moveType="pan"
               fadeDuration={150}
               hideHint={true}
-              className="w-full h-auto rounded-3xl"
+              className="w-full h-auto"
               imgAttributes={{ 
-                className: "w-full h-auto object-cover min-h-[400px] max-h-[85vh] rounded-3xl", 
+                // Changed object-cover to object-contain to prevent cropping
+                className: "w-full h-auto max-h-[80vh] object-contain drop-shadow-2xl", 
                 loading: "eager" 
               }}
             />

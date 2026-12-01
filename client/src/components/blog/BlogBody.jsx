@@ -1,16 +1,9 @@
 import { motion } from 'framer-motion';
-import { BLOG_IMAGE_FALLBACK } from '../../utils/blogImages';
+import { BLOG_IMAGE_FALLBACK, encodeImagePath } from '../../utils/blogImages';
 
 const blockVariants = {
   hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: 'easeOut' } },
-};
-
-const getImageUrl = (path) => {
-  if (!path) return '';
-  if (path.startsWith('http')) return path;
-  const formattedPath = path.startsWith('/') ? path : `/${path}`;
-  return formattedPath.replace(/ /g, '%20');
 };
 
 export default function BlogBody({ blocks = [] }) {
@@ -85,14 +78,14 @@ export default function BlogBody({ blocks = [] }) {
                 className="my-10"
               >
                 <img
-                  src={getImageUrl(b.src)}
+                  src={encodeImagePath(b.src)}
                   alt={b.alt || ''}
                   loading="lazy"
                   className="w-full rounded-2xl shadow-lg"
                   onError={(e) => {
                     if (e.currentTarget.dataset.fallback === '1') return;
                     e.currentTarget.dataset.fallback = '1';
-                    e.currentTarget.src = BLOG_IMAGE_FALLBACK;
+                    e.currentTarget.src = encodeImagePath(BLOG_IMAGE_FALLBACK);
                   }}
                 />
                 {b.caption && (

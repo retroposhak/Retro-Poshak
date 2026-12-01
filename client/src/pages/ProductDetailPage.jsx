@@ -2,7 +2,18 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Heart, Star, ShoppingBag, Minus, Plus, ShieldCheck, RefreshCw, Truck } from 'lucide-react';
+import { 
+  ArrowLeft, 
+  Heart, 
+  Star, 
+  ShoppingBag, 
+  Minus, 
+  Plus, 
+  ShieldCheck, 
+  RefreshCw, 
+  Truck,
+  Bell 
+} from 'lucide-react';
 import { productService } from '../services/productService';
 import ProductCard from '../components/products/ProductCard';
 import ProductGallery from '../components/products/ProductGallery';
@@ -28,6 +39,11 @@ export default function ProductDetailPage() {
   const [activeImage, setActiveImage] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
+
+  // Notify Me State
+  const [notifyEmail, setNotifyEmail] = useState('');
+  const [notifying, setNotifying] = useState(false);
+  const [notified, setNotified] = useState(false);
 
   const [reviews, setReviews] = useState([]);
   const [reviewForm, setReviewForm] = useState({ rating: 5, title: '', body: '' });
@@ -82,12 +98,21 @@ export default function ProductDetailPage() {
 
   const handleColorSelect = (newColor) => {
     setColour(newColor);
+    // Reset notify state when changing colors/sizes
+    setNotified(false);
+    setNotifyEmail('');
     
     // Get the specific images for the newly selected color
     const newImages = product.colorImages?.[newColor] || product.images || [];
     
     // Set the main image to the first image of the new color
     setActiveImage(newImages[0] || '');
+  };
+
+  const handleSizeSelect = (newSize) => {
+    setSize(newSize);
+    setNotified(false);
+    setNotifyEmail('');
   };
 
   const addToBag = async () => {
@@ -103,6 +128,19 @@ export default function ProductDetailPage() {
     } finally {
       setAdding(false);
     }
+  };
+
+  const handleNotify = async (e) => {
+    e.preventDefault();
+    if (!notifyEmail) return;
+    setNotifying(true);
+    
+    // Simulate API call for notification request
+    setTimeout(() => {
+      toast.success("We'll email you when this size is back in stock!");
+      setNotified(true);
+      setNotifying(false);
+    }, 800);
   };
 
   const submitReview = async (e) => {
@@ -239,7 +277,7 @@ export default function ProductDetailPage() {
                   return (
                     <button
                       key={s}
-                      onClick={() => setSize(s)}
+                      onClick={() => handleSizeSelect(s)}
                       disabled={out}
                       className={`h-12 min-w-[56px] rounded-full px-4 text-sm font-medium transition-all ${
                         size === s
@@ -256,31 +294,66 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            {/* Quantity & Add to Bag */}
-            <div className="mt-10 flex gap-4">
-              <div className="flex items-center border border-[#1A1715]/20 h-14 bg-transparent rounded-full overflow-hidden px-2">
-                <button
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="w-10 h-full flex items-center justify-center text-[#1A1715]/50 hover:text-[#1A1715] transition-colors"
-                >
-                  <Minus size={16} />
-                </button>
-                <span className="w-8 text-center text-sm font-medium">{quantity}</span>
-                <button
-                  onClick={() => setQuantity((q) => Math.min(stockFor, q + 1))}
-                  className="w-10 h-full flex items-center justify-center text-[#1A1715]/50 hover:text-[#1A1715] transition-colors"
-                >
-                  <Plus size={16} />
-                </button>
-              </div>
+            {/* Quantity & Add to Bag / Notify Me */}
+            <div className="mt-10">
+              {stockFor <= 0 ? (
+                <div className="bg-[#EBE4D8]/60 p-6 rounded-3xl border border-[#1A1715]/5 flex flex-col gap-4">
+                  <div className="flex items-center gap-2 text-[#1A1715]/70">
+                    <Bell size={18} />
+                    <p className="text-sm font-medium">This size is currently out of stock.</p>
+                  </div>
+                  
+                  {notified ? (
+                    <div className="bg-green-50 text-green-800 text-sm py-3 px-4 rounded-xl border border-green-200">
+                      You're on the list! We'll email you as soon as it's back.
+                    </div>
+                  ) : (
+                    <form onSubmit={handleNotify} className="flex flex-col sm:flex-row gap-3">
+                      <input 
+                        type="email" 
+                        placeholder="Enter your email address" 
+                        value={notifyEmail}
+                        onChange={(e) => setNotifyEmail(e.target.value)}
+                        required
+                        className="flex-1 bg-white border border-[#1A1715]/10 px-5 py-3 text-sm rounded-full outline-none focus:border-[#1A1715] shadow-sm"
+                      />
+                      <button 
+                        type="submit" 
+                        disabled={notifying}
+                        className="bg-[#1A1715] text-[#F7F3EC] text-xs font-bold tracking-wider uppercase px-8 py-3 rounded-full hover:bg-[#b33a3a] transition-colors disabled:opacity-50 whitespace-nowrap shadow-md"
+                      >
+                        {notifying ? 'Sending...' : 'Notify Me'}
+                      </button>
+                    </form>
+                  )}
+                </div>
+              ) : (
+                <div className="flex gap-4">
+                  <div className="flex items-center border border-[#1A1715]/20 h-14 bg-transparent rounded-full overflow-hidden px-2">
+                    <button
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      className="w-10 h-full flex items-center justify-center text-[#1A1715]/50 hover:text-[#1A1715] transition-colors"
+                    >
+                      <Minus size={16} />
+                    </button>
+                    <span className="w-8 text-center text-sm font-medium">{quantity}</span>
+                    <button
+                      onClick={() => setQuantity((q) => Math.min(stockFor, q + 1))}
+                      className="w-10 h-full flex items-center justify-center text-[#1A1715]/50 hover:text-[#1A1715] transition-colors"
+                    >
+                      <Plus size={16} />
+                    </button>
+                  </div>
 
-              <button
-                onClick={addToBag}
-                disabled={adding || stockFor <= 0}
-                className="flex-1 h-14 bg-[#1A1715] text-[#F7F3EC] text-xs font-bold tracking-[0.2em] uppercase rounded-full hover:bg-[#b33a3a] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg"
-              >
-                {stockFor <= 0 ? 'Out of Stock' : adding ? 'Adding...' : <><ShoppingBag size={16} /> Add to Bag</>}
-              </button>
+                  <button
+                    onClick={addToBag}
+                    disabled={adding}
+                    className="flex-1 h-14 bg-[#1A1715] text-[#F7F3EC] text-xs font-bold tracking-[0.2em] uppercase rounded-full hover:bg-[#b33a3a] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg"
+                  >
+                    {adding ? 'Adding...' : <><ShoppingBag size={16} /> Add to Bag</>}
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Trust Badges */}
@@ -293,7 +366,7 @@ export default function ProductDetailPage() {
           </div>
         </div>
 
-        {/* RELATED PRODUCTS - Updated to pass active colour */}
+        {/* RELATED PRODUCTS */}
         {related.length > 0 && (
           <section className="mt-24 pt-16 border-t border-[#1A1715]/10">
             <h2 className="mb-8 font-serif text-3xl text-[#1A1715]">You might also like</h2>

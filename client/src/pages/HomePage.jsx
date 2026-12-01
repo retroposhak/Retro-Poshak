@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Heart, ShoppingBag, ChevronRight, ChevronLeft } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { ArrowRight, Heart, ShoppingBag } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -19,47 +19,18 @@ const staggerContainer = {
 };
 
 // Hero Carousel Data
-// Ensure you have these images generated in your assets folder
 const HERO_SLIDES = [
   {
     id: 1,
-    title: 'CYCLE KA SAFAR',
-    subtitle: 'For every game that had a starting line.',
-    imgDesktop: 'assets/images/products/Womaniya_Hero.mp4',
-    imgTablet: 'assets/images/products/Cycle ka Safar/CycleKaSafar_Hero_Tablet.jpg',
-    imgMobile: 'assets/images/products/Cycle ka Safar/CycleKaSafar_Hero_Mobile.jpg',
-    img: 'assets/images/products/Womaniya_Hero.mp4',
+    title: 'WOMANIYA HOODIE',
+    subtitle: 'For the queens of our childhood streets.',
+    videoDesktop: 'assets/images/products/Womaniya Hoodie/Womaniya_Desktop_Black_Hero.mp4',
+    videoMobile: 'assets/images/products/Womaniya Hoodie/Womaniya_Mobile_Black_Hero.mp4',
+    isVideo: true,
   },
-  {
-    id: 2,
-    title: 'KHELO CARDS',
-    subtitle: 'The rivalry that made us best friends.',
-    imgDesktop: 'assets/images/products/Khelo Cards/KheloCards_Hero_Desktop.jpg',
-    imgTablet: 'assets/images/products/Khelo Cards/KheloCards_Hero_Tablet.jpg',
-    imgMobile: 'assets/images/products/Khelo Cards/KheloCards_Hero_Mobile.jpg',
-    img: 'assets/images/products/Khelo Cards/KheloCards_Hero.jpeg',
-  },
-  {
-    id: 3,
-    title: 'CHAI KI TAPRI',
-    subtitle: 'Conversations that fixed everything.',
-    imgDesktop: 'assets/images/products/Chai ki Tapri/ChaiKiTapri_Hero_Desktop.png',
-    imgTablet: 'assets/images/products/Chai ki Tapri/ChaiKiTapri_Hero_Tablet.png',
-    imgMobile: 'assets/images/products/Chai ki Tapri/ChaiKiTapri_Hero_Mobile.png',
-    img: 'assets/images/products/Chai ki Tapri/ChaiKiTapri_Hero.png',
-  },
-  {
-    id: 4,
-    title: 'BARF KA GOLA',
-    subtitle: 'Filed from the field of every summer evening.',
-    imgDesktop: 'assets/images/products/Barf Ka Gola/BarfKaGola_Hero_Desktop.png',
-    imgTablet: 'assets/images/products/Barf Ka Gola/BarfKaGola_Hero_Tablet.png',
-    imgMobile: 'assets/images/products/Barf Ka Gola/BarfKaGola_Hero_Mobile.png',
-    img: 'assets/images/products/Barf Ka Gola/BarfKaGola_Hero.png',
-  }
 ];
 
-// Utility to safely format paths from the database
+// Utility to safely format paths
 const getImageUrl = (path) => {
   if (!path) return '';
   if (path.startsWith('http')) return path;
@@ -75,17 +46,19 @@ export default function HomePage() {
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 5000);
+    }, 8000);
     return () => clearInterval(timer);
   }, []);
 
   // Fetch live products from the Database
   useEffect(() => {
     let alive = true;
-    productService.list({ limit: 4 })
+    // Limit 50 ensures we get all 16 products in one go
+    productService.list({ limit: 50 }) 
       .then((res) => {
         if (alive) {
-          const sorted = res.items.sort((a, b) => a.name.localeCompare(b.name));
+          // Sort strictly by ID to match 1 to 16
+          const sorted = res.items.sort((a, b) => a.id.localeCompare(b.id));
           setProducts(sorted);
         }
       })
@@ -94,10 +67,25 @@ export default function HomePage() {
     return () => { alive = false; };
   }, []);
 
-  // Extract all images from products for the community carousel
-  const communityImages = products.flatMap(p => p.images).slice(0, 12);
-  // Duplicate images to create a seamless infinite loop
-  const marqueeImages = [...communityImages, ...communityImages, ...communityImages];
+  // 1. Filter strictly by garmentType without slicing (shows all items)
+  const hoodies = products.filter(p => p.garmentType === 'Hoodie');
+  const tshirts = products.filter(p => p.garmentType === 'T-Shirt');
+
+  // 2. Tag Us Logic: Take the 1st and 2nd images of EVERY product in the list
+  const marqueeBaseImages = [];
+  products.forEach(product => {
+    if (product.images && product.images.length > 0) {
+      marqueeBaseImages.push(product.images[0]);
+      if (product.images.length > 1) {
+        marqueeBaseImages.push(product.images[1]);
+      }
+    }
+  });
+
+  // 3. Repeat exactly 3 times for a seamless infinite scroll loop
+  const marqueeImages = marqueeBaseImages.length > 0 
+    ? [...marqueeBaseImages, ...marqueeBaseImages, ...marqueeBaseImages] 
+    : [];
 
   return (
     <div 
@@ -110,10 +98,9 @@ export default function HomePage() {
       <div className="pointer-events-none fixed inset-0 z-[100] opacity-[0.04] mix-blend-multiply" 
            style={{ backgroundImage: 'url("https://www.transparenttextures.com/patterns/rice-paper-3.png")' }} />
 
-      {/* ═══════════ HERO SECTION (Full Bleed Image with Content on Top) ═══════════ */}
-      <section className="relative w-full min-h-[85vh] lg:min-h-[90vh] flex items-center overflow-hidden bg-[#1A1715]">
+      {/* ═══════════ HERO SECTION ═══════════ */}
+      <section className="relative w-full min-h-[90vh] lg:min-h-[100vh] flex items-center overflow-hidden bg-[#1A1715]">
         
-        {/* BACKGROUND IMAGE LAYER */}
         <AnimatePresence mode="wait">
           <motion.div 
             key={currentSlide}
@@ -123,29 +110,42 @@ export default function HomePage() {
             transition={{ duration: 1, ease: "easeInOut" }}
             className="absolute inset-0 z-0 w-full h-full"
           >
-            {/* 
-              ART DIRECTION: 
-              Loads specific images based on screen size.
-              object-cover ensures the image completely fills the section.
-            */}
-            <picture className="w-full h-full">
-              <source media="(min-width: 1024px)" srcSet={getImageUrl(HERO_SLIDES[currentSlide].imgDesktop)} />
-              <source media="(min-width: 640px)" srcSet={getImageUrl(HERO_SLIDES[currentSlide].imgTablet)} />
-              <img 
-                src={getImageUrl(HERO_SLIDES[currentSlide].imgMobile || HERO_SLIDES[currentSlide].img)} 
-                alt={HERO_SLIDES[currentSlide].title} 
-                className="w-full h-full object-cover object-center"
-              />
-            </picture>
+            {HERO_SLIDES[currentSlide].isVideo ? (
+              <video 
+                autoPlay 
+                loop 
+                muted 
+                playsInline 
+                className="w-full h-full object-cover object-[center_20%]"
+                poster={HERO_SLIDES[currentSlide].img || ''}
+              >
+                <source 
+                  media="(min-width: 768px)" 
+                  src={getImageUrl(HERO_SLIDES[currentSlide].videoDesktop)} 
+                  type="video/mp4" 
+                />
+                <source 
+                  src={getImageUrl(HERO_SLIDES[currentSlide].videoMobile)} 
+                  type="video/mp4" 
+                />
+              </video>
+            ) : (
+              <picture className="w-full h-full">
+                <source media="(min-width: 1024px)" srcSet={getImageUrl(HERO_SLIDES[currentSlide].imgDesktop)} />
+                <source media="(min-width: 640px)" srcSet={getImageUrl(HERO_SLIDES[currentSlide].imgTablet)} />
+                <img 
+                  src={getImageUrl(HERO_SLIDES[currentSlide].imgMobile || HERO_SLIDES[currentSlide].img)} 
+                  alt={HERO_SLIDES[currentSlide].title} 
+                  className="w-full h-full object-cover object-[center_20%]"
+                />
+              </picture>
+            )}
             
-            {/* Gradient Overlays for text legibility */}
-            {/* Mobile: Heavy bottom gradient | Desktop: Left-to-right gradient */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#1A1715] via-[#1A1715]/70 to-transparent lg:bg-gradient-to-r lg:from-[#1A1715] lg:via-[#1A1715]/70 lg:to-transparent" />
-            <div className="absolute inset-0 bg-black/20 mix-blend-overlay" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#1A1715] via-[#1A1715]/40 to-transparent lg:bg-gradient-to-r lg:from-[#1A1715] lg:via-[#1A1715]/60 lg:to-transparent" />
+            <div className="absolute inset-0 bg-black/10 mix-blend-overlay" />
           </motion.div>
         </AnimatePresence>
 
-        {/* CONTENT LAYER (Text, Buttons) */}
         <div className="relative z-10 w-full max-w-7xl mx-auto px-6 pt-32 pb-20 lg:px-8 lg:py-24">
           <div className="max-w-2xl text-center lg:text-left flex flex-col items-center lg:items-start mx-auto lg:mx-0">
             
@@ -172,17 +172,6 @@ export default function HomePage() {
                 </motion.p>
               </AnimatePresence>
             </div>
-
-            <motion.div 
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }}
-              className="flex flex-wrap justify-center lg:justify-start gap-2 mt-6"
-            >
-              {['240 GSM', '100% Cotton', 'Oversized'].map((feature, i) => (
-                <span key={i} className="px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[10px] font-cond tracking-[0.15em] uppercase text-[#E8DCC4] shadow-sm">
-                  {feature}
-                </span>
-              ))}
-            </motion.div>
             
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -212,20 +201,6 @@ export default function HomePage() {
             </motion.div>
           </div>
         </div>
-
-        {/* Floating Vintage Notes - Desktop Only */}
-        <motion.div 
-          animate={{ y: [0, -10, 0], rotate: [-4, -2, -4] }} 
-          transition={{ repeat: Infinity, duration: 7, ease: "easeInOut" }}
-          className="absolute bottom-16 right-16 bg-[#E8DCC4] p-6 max-w-[240px] shadow-2xl hidden lg:block border border-[#1A1715]/10 z-20"
-          style={{
-            backgroundImage: 'url("https://www.transparenttextures.com/patterns/cream-paper.png")',
-          }}
-        >
-          <p className="font-script text-3xl text-[#1A1715] leading-tight text-center">
-             Some memories<br/>never fade.
-          </p>
-        </motion.div>
       </section>
 
       {/* ═══════════ FEATURES MARQUEE ═══════════ */}
@@ -237,9 +212,9 @@ export default function HomePage() {
         >
           {[...Array(2)].map((_, i) => (
             <div key={i} className="flex gap-24 items-center">
-              <FeatureItem icon={<ShirtIcon />} title="240 GSM" desc="Heavyweight Fabric" />
-              <FeatureItem icon={<LeafIcon />} title="100% Cotton" desc="Terry" />
-              <FeatureItem icon={<FitIcon />} title="Oversized Fit" desc="Drop Shoulder" />
+              <FeatureItem icon={<ShirtIcon />} title="Premium Fabric" desc="Designed to last" />
+              <FeatureItem icon={<LeafIcon />} title="Skin-Friendly" desc="All-day comfort" />
+              <FeatureItem icon={<FitIcon />} title="Relaxed Fit" desc="Modern silhouette" />
               <FeatureItem icon={<PrintIcon />} title="Premium Print" desc="Long Lasting" />
               <FeatureItem icon={<TruckIcon />} title="Free Shipping" desc="On orders above ₹1499" />
               <FeatureItem icon={<WalletIcon />} title="COD Available" desc="Across India" />
@@ -249,88 +224,77 @@ export default function HomePage() {
       </div>
 
       {/* ═══════════ THE FIRST CHAPTER ═══════════ */}
-      <motion.section 
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, margin: "-100px" }}
-        variants={staggerContainer}
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 relative z-10 w-full"
-      >
-        <motion.div variants={fadeUp} className="flex flex-col md:flex-row justify-between items-start md:items-end mb-16 gap-8">
-          <div>
-            <span className="text-[11px] font-cond font-bold tracking-[0.3em] uppercase text-red">The First Chapter</span>
-            <h2 className="font-serif text-5xl md:text-6xl text-[#1A1715] mt-3">Four stories. Countless memories.</h2>
-          </div>
-          <div className="flex flex-col items-start md:items-end gap-4">
-             <p className="text-sm text-[#1A1715]/60 max-w-[280px] md:text-right leading-relaxed font-light">
-              Every design is a memory. A moment. A feeling from the days that made us.
-            </p>
-            <Link to="/shop" className="text-[11px] font-cond tracking-[0.2em] uppercase border-b border-[#1A1715] pb-1 hover:text-[#C8A97E] hover:border-[#C8A97E] transition group flex items-center gap-2 mt-2">
-              View All <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-            </Link>
-          </div>
-        </motion.div>
-
-        {loading ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-10">
-            {[1,2,3,4].map(i => (
-              <div key={i} className="animate-pulse">
-                <div className="aspect-[3/4] bg-[#EBE4D8] mb-4"></div>
-                <div className="h-4 bg-[#EBE4D8] w-2/3 mb-2"></div>
-                <div className="h-3 bg-[#EBE4D8] w-1/3"></div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-10">
-            {products.map((product) => (
-              <ProductMockCard key={product.id} variants={fadeUp} product={product} />
-            ))}
-          </div>
-        )}
-      </motion.section>
-
-      {/* ═══════════ LOOKBOOK ═══════════ */}
-      <motion.section 
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, margin: "-100px" }}
-        variants={staggerContainer}
-        className="bg-[#EBE4D8]/50 py-24 border-y border-[#1A1715]/5 relative z-10 w-full"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div variants={fadeUp} className="flex flex-col md:flex-row justify-between items-end mb-12">
-            <div className="max-w-sm">
-              <span className="text-[11px] font-cond tracking-[0.3em] uppercase text-red block mb-3">Lookbook</span>
-              <h2 className="font-serif text-5xl text-[#1A1715] leading-[1.1]">Same memories.<br/>Different styles.</h2>
-              <p className="font-serif italic text-base text-[#1A1715]/60 mt-5 border-l-2 border-red/40 pl-4">
-                Styled by you. Worn by us.
-              </p>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 relative z-10 w-full space-y-20">
+        <motion.div 
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-100px" }}
+          variants={staggerContainer}
+        >
+          <motion.div variants={fadeUp} className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-8 border-b border-[#1A1715]/10 pb-6">
+            <div>
+              <span className="text-[11px] font-cond font-bold tracking-[0.3em] uppercase text-red">The First Chapter</span>
+              <h2 className="font-serif text-5xl md:text-6xl text-[#1A1715] mt-3">Four stories. Countless memories.</h2>
             </div>
-            <div className="hidden md:flex gap-3">
-              <button className="h-12 w-12 border border-[#1A1715]/20 rounded-full flex items-center justify-center hover:bg-[#1A1715] hover:text-[#F7F3EC] transition-colors duration-300"><ArrowRight size={18} className="rotate-180" /></button>
-              <button className="h-12 w-12 border border-[#1A1715]/20 rounded-full flex items-center justify-center hover:bg-[#1A1715] hover:text-[#F7F3EC] transition-colors duration-300"><ArrowRight size={18} /></button>
+            <div className="flex flex-col items-start md:items-end gap-4">
+              <Link to="/shop" className="text-[11px] font-cond tracking-[0.2em] uppercase border-b border-[#1A1715] pb-1 hover:text-[#C8A97E] hover:border-[#C8A97E] transition group flex items-center gap-2 mt-2">
+                View All <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+              </Link>
             </div>
           </motion.div>
-          
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {products.slice(0, 4).map((product, idx) => (
-              <LookbookCard 
-                key={product.id} 
-                variants={fadeUp} 
-                img={product.images[idx % product.images.length]} 
-              />
-            ))}
-          </div>
-        </div>
-      </motion.section>
+
+          {loading ? (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-10">
+              {[1,2,3,4].map(i => (
+                <div key={i} className="animate-pulse">
+                  <div className="aspect-[3/4] bg-[#EBE4D8] mb-4 rounded-xl"></div>
+                  <div className="h-4 bg-[#EBE4D8] w-2/3 mb-2"></div>
+                  <div className="h-3 bg-[#EBE4D8] w-1/3"></div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-16">
+              {/* The Winter Edit (Hoodies) */}
+              {hoodies.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-4 mb-6">
+                    <h3 className="font-serif text-2xl text-[#1A1715]">The Winter Edit</h3>
+                    <div className="h-px flex-1 bg-[#1A1715]/10" />
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-10">
+                    {hoodies.map((product, index) => (
+                      <ProductMockCard key={product.id} variants={fadeUp} product={product} isPriority={index < 4} />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* The Everyday Edit (T-Shirts) */}
+              {tshirts.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-4 mb-6">
+                    <h3 className="font-serif text-2xl text-[#1A1715]">The Everyday Edit</h3>
+                    <div className="h-px flex-1 bg-[#1A1715]/10" />
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-10">
+                    {tshirts.map((product, index) => (
+                      // isPriority only for the first 4 items to load instantly
+                      <ProductMockCard key={product.id} variants={fadeUp} product={product} isPriority={index < 4} />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </motion.div>
+      </section>
 
       {/* ═══════════ REVIEWS ═══════════ */}
-      <section className="bg-[#F7F3EC] py-28 relative z-10 overflow-hidden w-full">
+      <section className="bg-[#F7F3EC] py-28 relative z-10 overflow-hidden w-full border-t border-[#1A1715]/5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {/* Left: Overall Rating */}
             <motion.div 
               initial={{ opacity: 0, x: -30 }}
               whileInView={{ opacity: 1, x: 0 }}
@@ -347,7 +311,6 @@ export default function HomePage() {
               </p>
             </motion.div>
             
-            {/* Right: Review Cards */}
             {[
               { quote: "Premium quality and the print is just amazing. Feels like a piece of my childhood.", name: "Aman S." },
               { quote: "Perfect oversized fit and super comfortable. The design brings so many memories back.", name: "Neha K." },
@@ -361,9 +324,7 @@ export default function HomePage() {
                 transition={{ delay: i * 0.15, duration: 0.6 }}
                 className="relative bg-[#FCFAF5] p-8 shadow-xl border border-[#1A1715]/5 mt-6 lg:mt-0"
               >
-                {/* Masking Tape Decoration */}
                 <div className="absolute -top-4 left-1/2 -translate-x-1/2 w-24 h-8 bg-[#EBE4D8]/90 backdrop-blur-sm shadow-sm rotate-1 mix-blend-multiply" />
-                
                 <div className="text-[#C8A97E] text-sm mb-4">★★★★★</div>
                 <span className="absolute top-6 right-6 text-5xl font-serif text-[#1A1715]/10 leading-none">"</span>
                 <p className="font-serif italic text-[#1A1715]/80 mb-8 leading-relaxed text-base">
@@ -395,35 +356,28 @@ export default function HomePage() {
               </div>
             </motion.div>
 
-            {/* Infinite Auto-scroll wrapper */}
             <div className="relative w-full overflow-hidden py-10">
               <motion.div 
                 className="flex gap-6 w-max"
                 animate={{ x: ["0%", "-33.33%"] }}
-                transition={{ 
-                  repeat: Infinity, 
-                  ease: "linear", 
-                  duration: 30 
-                }}
+                transition={{ repeat: Infinity, ease: "linear", duration: 40 }}
               >
                 {marqueeImages.map((img, i) => (
                   <div 
                     key={i}
                     className="relative w-56 md:w-64 shrink-0 bg-white p-4 pb-10 shadow-lg cursor-pointer hover:shadow-2xl transition-all duration-300 group"
                   >
-                    {/* Masking Tape Decoration */}
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-16 h-6 bg-[#E8DCC4]/90 backdrop-blur-sm mix-blend-multiply rotate-2 z-10 shadow-sm" />
-                    
-                    <div className="aspect-square overflow-hidden bg-[#EBE4D8]">
+                    <div className="aspect-square overflow-hidden bg-[#EBE4D8] flex items-center justify-center p-2">
                       <img 
                         src={getImageUrl(img)} 
                         alt="Community" 
-                        className="w-full h-full object-cover grayscale-[20%] transition duration-700 group-hover:grayscale-0 group-hover:scale-105" 
+                        className="w-full h-full object-contain transition duration-700 group-hover:scale-105" 
+                        loading="lazy"
+                        onError={(e) => { e.target.src = 'https://placehold.co/400x400/EBE4D8/1A1715?text=Yaadein'; }}
                       />
                     </div>
-                    <p className="absolute bottom-4 left-0 w-full text-center font-script text-2xl text-[#1A1715]/60">
-                      yaadein
-                    </p>
+                    <p className="absolute bottom-4 left-0 w-full text-center font-script text-2xl text-[#1A1715]/60">yaadein</p>
                   </div>
                 ))}
               </motion.div>
@@ -449,7 +403,8 @@ function FeatureItem({ icon, title, desc }) {
   );
 }
 
-function ProductMockCard({ variants, product }) {
+// ✅ isPriority is used here to load the first 8 images instantly
+function ProductMockCard({ variants, product, isPriority = false }) {
   const [hovered, setHovered] = useState(false);
   const { add } = useCart();
   const { isWishlisted, toggle } = useWishlist();
@@ -483,13 +438,19 @@ function ProductMockCard({ variants, product }) {
   return (
     <motion.div variants={variants}>
       <Link to={`/shop/${product.slug}`} className="group block" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-        <div className="relative aspect-[3/4] bg-[#EBE4D8] overflow-hidden mb-5 shadow-sm">
+        
+        {/* ✅ object-contain with padding ensures no cropping and full design is visible */}
+        <div className="relative aspect-[3/4] bg-[#EBE4D8] overflow-hidden mb-5 shadow-sm rounded-xl p-4 sm:p-6 transition-all duration-500 group-hover:bg-[#E5D9C5]">
           <motion.img 
             animate={{ scale: hovered ? 1.05 : 1 }}
             transition={{ duration: 0.7, ease: "easeOut" }}
             src={hovered ? hoverImg : primaryImg} 
             alt={product.name} 
-            className="w-full h-full object-cover" 
+            className="w-full h-full object-contain drop-shadow-xl" 
+            // ✅ Forces instant load for the first few items, lazy loads the rest
+            loading={isPriority ? 'eager' : 'lazy'}
+            fetchPriority={isPriority ? 'high' : 'auto'}
+            onError={(e) => { e.target.src = 'https://placehold.co/400x600/EBE4D8/1A1715?text=Image'; }}
           />
           
           <motion.button 
@@ -521,24 +482,6 @@ function ProductMockCard({ variants, product }) {
           </div>
         </div>
       </Link>
-    </motion.div>
-  );
-}
-
-function LookbookCard({ variants, img }) {
-  return (
-    <motion.div variants={variants} whileHover={{ y: -8 }} className="relative group">
-      <div className="relative aspect-[3/4] overflow-hidden shadow-lg bg-[#EBE4D8]">
-        <img 
-          src={getImageUrl(img)} 
-          alt="Lookbook" 
-          className="w-full h-full object-cover transition duration-700 group-hover:scale-105" 
-        />
-        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition duration-500" />
-        <button className="absolute top-5 right-5 h-9 w-9 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center hover:bg-white text-[#1A1715] shadow-md transform translate-y-3 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-400">
-          <Heart size={16} />
-        </button>
-      </div>
     </motion.div>
   );
 }
