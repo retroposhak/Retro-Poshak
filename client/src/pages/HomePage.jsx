@@ -155,7 +155,7 @@ export default function HomePage() {
               transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
               className="font-display text-[70px] sm:text-[100px] md:text-[120px] lg:text-[160px] leading-[0.85] text-[#F7F3EC] tracking-tight drop-shadow-2xl"
             >
-              PEHNO<br/>YAADEN.
+              PEHNO<br/>YAADEIN.
             </motion.h1>
 
             <div className="min-h-[4rem] lg:min-h-[5rem] mt-4 lg:mt-6 flex justify-center lg:justify-start">
