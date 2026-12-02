@@ -8,7 +8,7 @@ export default function AuthLayout({
     <>
       Wear your
       <br />
-      <em>yaaden.</em>
+      <em>Yaadein.</em>
     </>
   ),
   sub = 'Sign in to track orders, save favourites, and relive the memories.',

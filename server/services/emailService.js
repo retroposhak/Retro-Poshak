@@ -28,7 +28,7 @@ async function send({ to, subject, html }) {
 const layout = (body) => `
   <div style="font-family:Inter,sans-serif;max-width:560px;margin:0 auto;padding:32px;background:#f5f0e8;color:#1a1a1a;border-radius:16px">
     <h1 style="font-family:Georgia,serif;font-style:italic;font-size:24px;margin:0 0 8px">Retro Poshak</h1>
-    <p style="color:#7a7a7a;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;margin:0">Pehno Yaaden · Est. 2026</p>
+    <p style="color:#7a7a7a;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;margin:0">Pehno Yaadein · Est. 2026</p>
     <hr style="border:none;border-top:1px solid #d8c9ac;margin:24px 0" />
     ${body}
     <hr style="border:none;border-top:1px solid #d8c9ac;margin:24px 0" />

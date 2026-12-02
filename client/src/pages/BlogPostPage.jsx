@@ -139,7 +139,7 @@ export default function BlogPostPage() {
           className="mt-20 p-10 rounded-3xl bg-[#EBE4D8]/60 border border-[#1A1715]/5 text-center relative overflow-hidden"
         >
           <div className="absolute -top-10 -right-10 w-40 h-40 bg-[#C8A97E]/20 rounded-full blur-3xl" />
-          <p className="font-script text-4xl text-[#b33a3a] mb-4 relative z-10">Wear your yaaden.</p>
+          <p className="font-script text-4xl text-[#b33a3a] mb-4 relative z-10">Wear your Yaadein.</p>
           <p className="text-sm text-[#1A1715]/60 mb-8 max-w-md mx-auto">
             Discover our collection of premium oversized tees inspired by real Indian nostalgia.
           </p>

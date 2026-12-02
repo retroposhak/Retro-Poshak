@@ -489,7 +489,7 @@ function Footer() {
 
   return (
     <footer className="relative bg-[#1A1715] text-[#F7F3EC] pt-20 pb-10 overflow-hidden border-t border-[#C8A97E]/20">
-      {/* Watermark Background - Fixed spelling from YAADEN to YAADEIN */}
+      {/* Watermark Background - Fixed spelling from Yaadein to YAADEIN */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 text-[200px] md:text-[300px] font-display text-white/[0.02] pointer-events-none select-none tracking-tighter mix-blend-overlay">
         YAADEIN
       </div>
