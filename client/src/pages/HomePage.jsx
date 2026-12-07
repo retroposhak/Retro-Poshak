@@ -28,6 +28,14 @@ const HERO_SLIDES = [
     videoMobile: 'assets/images/products/Womaniya Hoodie/Womaniya_Mobile_Black_Hero.mp4',
     isVideo: true,
   },
+  {
+    id: 2,
+    title: 'RETRO BEATS HOODIE',
+    subtitle: 'The soundtrack of our lives.',
+    videoDesktop: 'assets/images/products/Retro Beats Hoodie/RetroBeats_Desktop_OffWhite_Hero.mp4',
+    videoMobile: 'assets/images/products/Retro Beats Hoodie/RetroBeats_Mobile_OffWhite_Hero.mp4',
+    isVideo: true,
+  }
 ];
 
 // Utility to safely format paths
@@ -50,28 +58,31 @@ export default function HomePage() {
     return () => clearInterval(timer);
   }, []);
 
-  // Fetch live products from the Database
+  // ✅ Simplified Fetch logic using the productService cache
   useEffect(() => {
-    let alive = true;
-    // Limit 50 ensures we get all 16 products in one go
+    let isMounted = true;
+
     productService.list({ limit: 50 }) 
       .then((res) => {
-        if (alive) {
-          // Sort strictly by ID to match 1 to 16
+        if (isMounted) {
           const sorted = res.items.sort((a, b) => a.id.localeCompare(b.id));
           setProducts(sorted);
+          setLoading(false);
         }
       })
-      .catch((err) => console.error('Failed to load products:', err))
-      .finally(() => alive && setLoading(false));
-    return () => { alive = false; };
+      .catch((err) => {
+        console.error('Failed to load products:', err);
+        if (isMounted) setLoading(false);
+      });
+
+    return () => { isMounted = false; };
   }, []);
 
-  // 1. Filter strictly by garmentType without slicing (shows all items)
+  // 1. Filter strictly by garmentType
   const hoodies = products.filter(p => p.garmentType === 'Hoodie');
   const tshirts = products.filter(p => p.garmentType === 'T-Shirt');
 
-  // 2. Tag Us Logic: Take the 1st and 2nd images of EVERY product in the list
+  // 2. Tag Us Logic
   const marqueeBaseImages = [];
   products.forEach(product => {
     if (product.images && product.images.length > 0) {
@@ -153,12 +164,17 @@ export default function HomePage() {
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-              className="font-display text-[70px] sm:text-[100px] md:text-[120px] lg:text-[160px] leading-[0.85] text-[#F7F3EC] tracking-tight drop-shadow-2xl"
+              className="flex flex-col items-center lg:items-start leading-none drop-shadow-2xl mb-4"
             >
-              PEHNO<br/>YAADEIN.
+              <span className="font-serif italic text-6xl sm:text-7xl md:text-8xl lg:text-[130px] text-[#F7F3EC] tracking-tight">
+                Pehno
+              </span>
+              <span className="font-script text-7xl sm:text-8xl md:text-9xl lg:text-[150px] text-[#C8A97E] -mt-2 sm:-mt-4 lg:-mt-8 ml-4 sm:ml-12 lg:ml-20 drop-shadow-xl">
+                Yaadein<span className="text-[#F7F3EC] not-italic font-sans text-5xl lg:text-7xl">.</span>
+              </span>
             </motion.h1>
 
-            <div className="min-h-[4rem] lg:min-h-[5rem] mt-4 lg:mt-6 flex justify-center lg:justify-start">
+            <div className="min-h-[4rem] lg:min-h-[5rem] mt-4 lg:mt-8 flex justify-center lg:justify-start">
               <AnimatePresence mode="wait">
                 <motion.p 
                   key={currentSlide}
@@ -243,50 +259,51 @@ export default function HomePage() {
             </div>
           </motion.div>
 
-          {loading ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-10">
-              {[1,2,3,4].map(i => (
-                <div key={i} className="animate-pulse">
-                  <div className="aspect-[3/4] bg-[#EBE4D8] mb-4 rounded-xl"></div>
-                  <div className="h-4 bg-[#EBE4D8] w-2/3 mb-2"></div>
-                  <div className="h-3 bg-[#EBE4D8] w-1/3"></div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-16">
-              {/* The Winter Edit (Hoodies) */}
-              {hoodies.length > 0 && (
-                <div>
-                  <div className="flex items-center gap-4 mb-6">
-                    <h3 className="font-serif text-2xl text-[#1A1715]">The Winter Edit</h3>
-                    <div className="h-px flex-1 bg-[#1A1715]/10" />
+          <div className="space-y-16">
+            {loading ? (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-10">
+                {[1,2,3,4].map(i => (
+                  <div key={i} className="animate-pulse">
+                    <div className="aspect-[3/4] bg-[#EBE4D8] mb-4 rounded-xl"></div>
+                    <div className="h-4 bg-[#EBE4D8] w-2/3 mb-2"></div>
+                    <div className="h-3 bg-[#EBE4D8] w-1/3"></div>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-10">
-                    {hoodies.map((product, index) => (
-                      <ProductMockCard key={product.id} variants={fadeUp} product={product} isPriority={index < 4} />
-                    ))}
+                ))}
+              </div>
+            ) : (
+              <>
+                {/* The Winter Edit (Hoodies) */}
+                {hoodies.length > 0 && (
+                  <div>
+                    <div className="flex items-center gap-4 mb-6">
+                      <h3 className="font-serif text-2xl text-[#1A1715]">The Winter Edit</h3>
+                      <div className="h-px flex-1 bg-[#1A1715]/10" />
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-10">
+                      {hoodies.map((product, index) => (
+                        <ProductMockCard key={product.id} variants={fadeUp} product={product} isPriority={index < 4} />
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* The Everyday Edit (T-Shirts) */}
-              {tshirts.length > 0 && (
-                <div>
-                  <div className="flex items-center gap-4 mb-6">
-                    <h3 className="font-serif text-2xl text-[#1A1715]">The Everyday Edit</h3>
-                    <div className="h-px flex-1 bg-[#1A1715]/10" />
+                {/* The Everyday Edit (T-Shirts) */}
+                {tshirts.length > 0 && (
+                  <div>
+                    <div className="flex items-center gap-4 mb-6">
+                      <h3 className="font-serif text-2xl text-[#1A1715]">The Everyday Edit</h3>
+                      <div className="h-px flex-1 bg-[#1A1715]/10" />
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-10">
+                      {tshirts.map((product, index) => (
+                        <ProductMockCard key={product.id} variants={fadeUp} product={product} isPriority={index < 4} />
+                      ))}
+                    </div>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-10">
-                    {tshirts.map((product, index) => (
-                      // isPriority only for the first 4 items to load instantly
-                      <ProductMockCard key={product.id} variants={fadeUp} product={product} isPriority={index < 4} />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </>
+            )}
+          </div>
         </motion.div>
       </section>
 
@@ -389,8 +406,6 @@ export default function HomePage() {
   );
 }
 
-// ── Subcomponents ──
-
 function FeatureItem({ icon, title, desc }) {
   return (
     <div className="flex items-center gap-4 mx-4">
@@ -403,7 +418,6 @@ function FeatureItem({ icon, title, desc }) {
   );
 }
 
-// ✅ isPriority is used here to load the first 8 images instantly
 function ProductMockCard({ variants, product, isPriority = false }) {
   const [hovered, setHovered] = useState(false);
   const { add } = useCart();
@@ -433,13 +447,12 @@ function ProductMockCard({ variants, product, isPriority = false }) {
   };
 
   const primaryImg = getImageUrl(product.images?.[0] || product.heroImage);
-  const hoverImg = getImageUrl(product.images?.[2] || product.images?.[1] || primaryImg);
+  const hoverImg = getImageUrl(product.images?.[1] || primaryImg);
 
   return (
     <motion.div variants={variants}>
       <Link to={`/shop/${product.slug}`} className="group block" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
         
-        {/* ✅ object-contain with padding ensures no cropping and full design is visible */}
         <div className="relative aspect-[3/4] bg-[#EBE4D8] overflow-hidden mb-5 shadow-sm rounded-xl p-4 sm:p-6 transition-all duration-500 group-hover:bg-[#E5D9C5]">
           <motion.img 
             animate={{ scale: hovered ? 1.05 : 1 }}
@@ -447,7 +460,6 @@ function ProductMockCard({ variants, product, isPriority = false }) {
             src={hovered ? hoverImg : primaryImg} 
             alt={product.name} 
             className="w-full h-full object-contain drop-shadow-xl" 
-            // ✅ Forces instant load for the first few items, lazy loads the rest
             loading={isPriority ? 'eager' : 'lazy'}
             fetchPriority={isPriority ? 'high' : 'auto'}
             onError={(e) => { e.target.src = 'https://placehold.co/400x600/EBE4D8/1A1715?text=Image'; }}

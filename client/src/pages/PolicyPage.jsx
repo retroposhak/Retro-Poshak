@@ -28,44 +28,67 @@ export default function PolicyPage() {
   if (page.sizeTable?.headers?.length > 0) headings.push("Size Chart");
 
   return (
-    <main className="bg-[#F7F3EC] min-h-screen py-16">
-      <div className="container-page max-w-6xl">
+    <main className="bg-[#F7F3EC] min-h-screen py-16 relative overflow-hidden">
+      
+      {/* Subtle Background Texture */}
+      <div 
+        className="absolute inset-0 pointer-events-none opacity-40 mix-blend-multiply" 
+        style={{ backgroundImage: 'url("https://www.transparenttextures.com/patterns/cream-paper.png")' }} 
+      />
+
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        <Link to="/" className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.15em] uppercase text-[#1A1715]/50 hover:text-[#b33a3a] transition-colors mb-10">
-          <ArrowLeft size={14} /> Back to Home
+        <Link to="/" className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.2em] uppercase text-[#1A1715]/50 hover:text-[#b33a3a] transition-colors mb-12 group">
+          <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" /> Back to Home
         </Link>
 
         {/* Header */}
-        <div className="text-center mb-16">
-          <span className="text-[11px] font-bold tracking-[0.3em] uppercase text-[#b33a3a] block mb-4">
+        <div className="text-center mb-20 relative">
+          <motion.span 
+            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+            className="text-[11px] font-bold tracking-[0.4em] uppercase text-[#b33a3a] block mb-6"
+          >
             {page.eyebrow}
-          </span>
-          <h1 className="font-serif text-5xl md:text-6xl text-[#1A1715] leading-tight">
+          </motion.span>
+          <motion.h1 
+            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+            className="font-serif text-5xl sm:text-6xl md:text-7xl text-[#1A1715] leading-[1.1] tracking-tight"
+          >
             {page.title}
-          </h1>
+          </motion.h1>
           {page.subtitle && (
-            <p className="mt-4 text-[#1A1715]/60 font-sans max-w-2xl mx-auto">
+            <motion.p 
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
+              className="mt-6 text-base md:text-lg text-[#1A1715]/60 font-sans max-w-2xl mx-auto leading-relaxed"
+            >
               {page.subtitle}
-            </p>
+            </motion.p>
           )}
           {page.updatedAtLabel && (
-            <p className="mt-4 text-[10px] font-bold uppercase tracking-widest text-[#1A1715]/40">
-              {page.updatedAtLabel}
-            </p>
+            <motion.div 
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}
+              className="mt-8 inline-block border border-[#1A1715]/10 px-4 py-1.5 rounded-full"
+            >
+              <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#1A1715]/40">
+                {page.updatedAtLabel}
+              </p>
+            </motion.div>
           )}
         </div>
 
-        <div className="grid gap-12 lg:grid-cols-[240px_1fr] items-start">
+        <div className="grid gap-16 lg:grid-cols-[280px_1fr] items-start">
           
           {/* Sticky Sidebar Navigation */}
-          <aside className="hidden lg:block sticky top-24">
-            <h3 className="text-[11px] font-bold uppercase tracking-widest text-[#1A1715]/40 mb-6">On this page</h3>
-            <ul className="space-y-3 border-l border-[#1A1715]/10">
+          <aside className="hidden lg:block sticky top-32">
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#1A1715]/40 mb-6 flex items-center gap-2">
+              <span className="h-px w-4 bg-[#1A1715]/20" /> On this page
+            </h3>
+            <ul className="space-y-1 border-l-2 border-[#1A1715]/10">
               {headings.map((h, i) => (
                 <li key={i}>
                   <a 
                     href={`#section-${i}`}
-                    className="block pl-4 text-sm font-sans text-[#1A1715]/60 hover:text-[#b33a3a] hover:border-l-2 hover:border-[#b33a3a] transition-all -ml-px"
+                    className="block pl-5 py-2 text-sm font-sans text-[#1A1715]/60 hover:text-[#b33a3a] hover:font-medium transition-all -ml-[2px] border-l-2 border-transparent hover:border-[#b33a3a]"
                   >
                     {h}
                   </a>
@@ -75,34 +98,47 @@ export default function PolicyPage() {
           </aside>
 
           {/* Main Content Area */}
-          <div className="space-y-8">
+          <div className="space-y-10">
             
             {/* Sections */}
             {page.sections?.map((s, i) => (
               <motion.div 
                 key={i} 
                 id={`section-${i}`}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.5 }}
-                className="bg-[#FCFAF5] border border-[#1A1715]/10 rounded-3xl p-8 sm:p-10 shadow-sm"
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.6 }}
+                className="bg-[#FCFAF5] border border-[#1A1715]/5 rounded-3xl p-8 sm:p-12 shadow-[0_10px_40px_rgba(0,0,0,0.03)]"
               >
-                <h2 className="font-serif text-2xl text-[#1A1715] mb-4">{s.heading}</h2>
-                {s.body && <p className="text-sm md:text-base text-[#1A1715]/70 leading-relaxed font-sans mb-6">{s.body}</p>}
+                <h2 className="font-serif text-3xl text-[#1A1715] mb-6 flex items-start gap-4">
+                  <span className="text-[#b33a3a]/30 font-display text-2xl mt-1">0{i + 1}.</span>
+                  {s.heading}
+                </h2>
+                
+                {s.body && (
+                  <p className="text-[15px] sm:text-base text-[#1A1715]/70 leading-[1.8] font-sans mb-6">
+                    {s.body}
+                  </p>
+                )}
+                
                 {s.bullets?.length > 0 && (
-                  <ul className="space-y-3">
+                  <ul className="space-y-4 mt-6">
                     {s.bullets.map((b, j) => (
-                      <li key={j} className="flex items-start gap-3 text-sm md:text-base text-[#1A1715]/70 font-sans leading-relaxed">
-                        <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#b33a3a]/50 shrink-0" />
+                      <li key={j} className="flex items-start gap-4 text-[15px] sm:text-base text-[#1A1715]/70 font-sans leading-relaxed">
+                        <span className="mt-2 h-1.5 w-1.5 rounded-full bg-[#b33a3a]/60 shrink-0" />
                         <span>{b}</span>
                       </li>
                     ))}
                   </ul>
                 )}
+                
                 {s.note && (
-                  <div className="mt-6 bg-[#EBE4D8]/50 border border-[#C8A97E]/30 rounded-xl p-5 text-sm text-[#1A1715]/80 font-sans">
-                    <strong className="text-[#1A1715]">Note:</strong> {s.note}
+                  <div className="mt-8 relative overflow-hidden bg-[#EBE4D8]/60 border border-[#C8A97E]/20 rounded-2xl p-6">
+                    <div className="absolute top-0 left-0 w-1 h-full bg-[#C8A97E]" />
+                    <p className="text-sm text-[#1A1715]/80 font-sans italic">
+                      <strong className="text-[#1A1715] not-italic">Note:</strong> {s.note}
+                    </p>
                   </div>
                 )}
               </motion.div>
@@ -112,40 +148,47 @@ export default function PolicyPage() {
             {page.faqs?.length > 0 && (
               <motion.div 
                 id={`section-${page.sections?.length || 0}`}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                className="bg-[#FCFAF5] border border-[#1A1715]/10 rounded-3xl p-4 sm:p-8 shadow-sm"
+                className="bg-[#FCFAF5] border border-[#1A1715]/5 rounded-3xl p-4 sm:p-8 shadow-[0_10px_40px_rgba(0,0,0,0.03)]"
               >
-                <h2 className="font-serif text-2xl text-[#1A1715] mb-6 px-2">Frequently Asked Questions</h2>
-                {page.faqs.map((f, i) => (
-                  <div key={i} className="border-b border-[#1A1715]/10 last:border-0 px-2">
-                    <button
-                      onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                      className="flex w-full items-center justify-between py-5 text-left group"
-                    >
-                      <span className="font-serif text-lg text-[#1A1715] group-hover:text-[#b33a3a] transition-colors">{f.question}</span>
-                      <ChevronDown 
-                        size={20} 
-                        className={`text-[#1A1715]/40 transition-transform duration-300 ${openFaq === i ? 'rotate-180' : ''}`} 
-                      />
-                    </button>
-                    <AnimatePresence>
-                      {openFaq === i && (
-                        <motion.div 
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: 'auto', opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          className="overflow-hidden"
-                        >
-                          <p className="pb-6 text-sm md:text-base text-[#1A1715]/70 leading-relaxed font-sans">
-                            {f.answer}
-                          </p>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                ))}
+                <h2 className="font-serif text-3xl text-[#1A1715] mb-8 px-4 sm:px-6 pt-4">Frequently Asked Questions</h2>
+                <div className="divide-y divide-[#1A1715]/10">
+                  {page.faqs.map((f, i) => (
+                    <div key={i} className="px-4 sm:px-6">
+                      <button
+                        onClick={() => setOpenFaq(openFaq === i ? null : i)}
+                        className="flex w-full items-center justify-between py-6 text-left group gap-4"
+                      >
+                        <span className="font-serif text-xl text-[#1A1715] group-hover:text-[#b33a3a] transition-colors leading-snug">
+                          {f.question}
+                        </span>
+                        <div className={`h-8 w-8 rounded-full border border-[#1A1715]/10 flex items-center justify-center shrink-0 transition-all duration-300 ${openFaq === i ? 'bg-[#1A1715] text-[#F7F3EC] border-[#1A1715]' : 'text-[#1A1715]/40 group-hover:border-[#1A1715]/30'}`}>
+                          <ChevronDown 
+                            size={16} 
+                            className={`transition-transform duration-300 ${openFaq === i ? 'rotate-180' : ''}`} 
+                          />
+                        </div>
+                      </button>
+                      <AnimatePresence>
+                        {openFaq === i && (
+                          <motion.div 
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.3, ease: 'easeInOut' }}
+                            className="overflow-hidden"
+                          >
+                            <p className="pb-8 text-[15px] sm:text-base text-[#1A1715]/70 leading-[1.8] font-sans pr-12">
+                              {f.answer}
+                            </p>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  ))}
+                </div>
               </motion.div>
             )}
 
@@ -153,18 +196,18 @@ export default function PolicyPage() {
             {page.sizeTable?.headers?.length > 0 && (
               <motion.div 
                 id={`section-${(page.sections?.length || 0) + (page.faqs?.length > 0 ? 1 : 0)}`}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                className="bg-[#FCFAF5] border border-[#1A1715]/10 rounded-3xl p-6 sm:p-8 shadow-sm overflow-hidden"
+                className="bg-[#FCFAF5] border border-[#1A1715]/5 rounded-3xl p-8 sm:p-12 shadow-[0_10px_40px_rgba(0,0,0,0.03)] overflow-hidden"
               >
-                <h2 className="font-serif text-2xl text-[#1A1715] mb-6">Size Chart</h2>
-                <div className="overflow-x-auto">
+                <h2 className="font-serif text-3xl text-[#1A1715] mb-8">Size Chart</h2>
+                <div className="overflow-x-auto rounded-2xl border border-[#1A1715]/10 bg-[#F7F3EC]/50">
                   <table className="w-full text-sm text-left">
-                    <thead>
-                      <tr className="border-b border-[#1A1715]/10">
+                    <thead className="bg-[#EBE4D8]/50">
+                      <tr>
                         {page.sizeTable.headers.map((h, i) => (
-                          <th key={i} className="py-4 pr-4 font-bold uppercase tracking-widest text-[11px] text-[#1A1715]/50">
+                          <th key={i} className="py-5 px-6 font-bold uppercase tracking-[0.15em] text-[11px] text-[#1A1715]/60 border-b border-[#1A1715]/10">
                             {h}
                           </th>
                         ))}
@@ -172,9 +215,9 @@ export default function PolicyPage() {
                     </thead>
                     <tbody>
                       {page.sizeTable.rows.map((row, i) => (
-                        <tr key={i} className="border-b border-[#1A1715]/5 last:border-0 hover:bg-[#EBE4D8]/30 transition-colors">
+                        <tr key={i} className="border-b border-[#1A1715]/5 last:border-0 hover:bg-white transition-colors">
                           {row.map((cell, j) => (
-                            <td key={j} className={`py-4 pr-4 font-sans ${j === 0 ? 'font-bold text-[#1A1715]' : 'text-[#1A1715]/70'}`}>
+                            <td key={j} className={`py-5 px-6 font-sans ${j === 0 ? 'font-serif font-bold text-lg text-[#1A1715]' : 'text-[#1A1715]/70 font-medium'}`}>
                               {cell}
                             </td>
                           ))}

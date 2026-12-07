@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Search, Package, CheckCircle2, Truck, MapPin } from 'lucide-react';
+import { Search, CheckCircle2 } from 'lucide-react';
 import { orderService } from '../services/orderService';
-import { formatINR } from '../utils/formatCurrency';
 
 const getImageUrl = (path) => {
   if (!path) return '';
@@ -12,25 +12,39 @@ const getImageUrl = (path) => {
 };
 
 export default function TrackOrderPage() {
-  const [orderId, setOrderId] = useState('');
+  const [searchParams] = useSearchParams();
+  const initialId = searchParams.get('orderId') || '';
+
+  const [orderId, setOrderId] = useState(initialId);
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const submit = async (e) => {
-    e.preventDefault();
-    if (!orderId.trim()) return;
+  // ✅ Auto-fetch if orderId is in the URL (e.g., from an email link)
+  useEffect(() => {
+    if (initialId) {
+      fetchOrder(initialId);
+    }
+  }, [initialId]);
+
+  const fetchOrder = async (id) => {
     setLoading(true);
     setError('');
     setOrder(null);
     try {
-      const o = await orderService.track(orderId.trim().toUpperCase());
+      const o = await orderService.track(id.trim().toUpperCase());
       setOrder(o);
     } catch (err) {
       setError(err?.response?.data?.message || 'Order not found. Please check your ID.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!orderId.trim()) return;
+    fetchOrder(orderId);
   };
 
   return (

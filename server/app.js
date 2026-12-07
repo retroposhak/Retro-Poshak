@@ -28,7 +28,6 @@ export function createApp() {
 
   app.set("trust proxy", 1);
   
-  // Allow requests from localhost and your Vercel frontend
   const allowedOrigins = [
     'http://localhost:5173',
     'https://retroposhak.com',
@@ -37,13 +36,12 @@ export function createApp() {
   ];
   
   app.use(helmet({
-    crossOriginResourcePolicy: { policy: "cross-origin" } // Allow images/assets to load cross-origin
+    crossOriginResourcePolicy: { policy: "cross-origin" }
   }));
 
   app.use(
     cors({
       origin: function (origin, callback) {
-        // Allow requests with no origin (like mobile apps or curl)
         if (!origin) return callback(null, true);
         if (allowedOrigins.indexOf(origin) !== -1 || env.nodeEnv !== 'production') {
           callback(null, true);
@@ -51,11 +49,11 @@ export function createApp() {
           callback(new Error('Not allowed by CORS'));
         }
       },
-      credentials: true, // Crucial for cookies
+      credentials: true,
     })
   );
 
-  // ✅ Capture rawBody for Razorpay Webhooks, then parse JSON normally
+  // ✅ Capture rawBody for Razorpay Webhooks
   app.use(express.json({ 
     limit: "2mb",
     verify: (req, res, buf) => {
@@ -67,14 +65,8 @@ export function createApp() {
 
   if (!env.isProd) app.use(morgan("dev"));
 
-  // ── Health check ─────────────────────────────
   app.get("/api/health", (_req, res) => {
-    res.json({
-      success: true,
-      service: "retro-poshak-api",
-      env: env.nodeEnv,
-      time: new Date().toISOString(),
-    });
+    res.json({ success: true, service: "retro-poshak-api", env: env.nodeEnv, time: new Date().toISOString() });
   });
 
   // ── API Routes ───────────────────────────────
@@ -84,7 +76,7 @@ export function createApp() {
   app.use("/api/wishlist", wishlistRoutes);
   app.use("/api/coupons", couponRoutes);
   app.use("/api/orders", orderRoutes);
-  app.use("/api/payments", paymentRoutes);
+  app.use("/api/payments", paymentRoutes); // <--- This handles both /create-order, /verify, and /webhook
   app.use("/api/admin", adminRoutes);
 
   app.use('/api/posts', postRoutes);
@@ -93,18 +85,12 @@ export function createApp() {
   app.use('/api/contact', contactRoutes);
   app.use('/api/products/:productId/reviews', reviewRoutes);
 
-  // ── Dev root info ────────────────────────────
   if (!env.isProd) {
     app.get("/", (_req, res) => {
-      res.json({
-        message: "Retro Poshak API is running. The app is on http://localhost:5173",
-        health: "/api/health",
-        auth: "/api/auth",
-      });
+      res.json({ message: "Retro Poshak API is running. The app is on http://localhost:5173" });
     });
   }
 
-  // ── Error Handling ───────────────────────────
   app.use(notFound);
   app.use(errorHandler);
 

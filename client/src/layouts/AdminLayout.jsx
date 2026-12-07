@@ -7,7 +7,9 @@ import {
   Users,
   Ticket,
   ArrowLeft,
+  LogOut
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 const links = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -18,26 +20,29 @@ const links = [
 ];
 
 export default function AdminLayout() {
+  const { logout } = useAuth();
+
   return (
-    <div className="min-h-[100dvh] bg-cream-100 flex font-sans text-ink">
+    <div className="min-h-[100dvh] bg-[#F7F3EC] flex font-sans text-[#1A1715]">
+      
       {/* ── SIDEBAR ── */}
       <motion.aside 
         initial={{ x: -20, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="w-64 flex-shrink-0 border-r border-ink/10 bg-cream-50 hidden md:flex flex-col shadow-[4px_0_24px_rgba(0,0,0,0.02)] z-20 relative"
+        className="w-64 flex-shrink-0 border-r border-[#1A1715]/10 bg-[#FCFAF5] hidden md:flex flex-col shadow-[4px_0_24px_rgba(0,0,0,0.02)] z-20 relative"
       >
         <div className="p-8 pb-6">
-          <Link to="/" className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.15em] text-ink-mute hover:text-red transition-colors">
+          <Link to="/" className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.15em] text-[#1A1715]/50 hover:text-[#b33a3a] transition-colors">
             <ArrowLeft size={14} /> Back to store
           </Link>
-          <h1 className="mt-6 font-display text-3xl tracking-wide text-ink flex items-center gap-1">
-            Admin<span className="text-red">.</span>
+          <h1 className="mt-6 font-serif text-3xl tracking-wide flex items-center gap-1">
+            Admin<span className="text-[#b33a3a]">.</span>
           </h1>
-          <p className="font-script text-lg text-ink/40 mt-1">Retro Poshak</p>
+          <p className="font-script text-xl text-[#1A1715]/40 mt-1">Retro Poshak</p>
         </div>
 
-        <nav className="flex-1 space-y-1.5 px-4 mt-4">
+        <nav className="flex-1 space-y-2 px-4 mt-4">
           {links.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -46,17 +51,17 @@ export default function AdminLayout() {
               className={({ isActive }) =>
                 `relative flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all duration-300 ${
                   isActive 
-                    ? 'text-cream bg-ink shadow-md' 
-                    : 'text-ink-soft hover:bg-cream-200 hover:text-ink'
+                    ? 'text-[#F7F3EC]' 
+                    : 'text-[#1A1715]/60 hover:bg-[#EBE4D8]/50 hover:text-[#1A1715]'
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon size={18} className={isActive ? 'text-cream' : 'text-ink-mute'} />
-                  {label}
+                  <Icon size={18} className={isActive ? 'text-[#F7F3EC]' : 'text-[#1A1715]/40'} />
+                  <span className="relative z-10">{label}</span>
                   {isActive && (
-                    <motion.div layoutId="nav-indicator" className="absolute inset-0 bg-ink rounded-xl -z-10 shadow-lg" />
+                    <motion.div layoutId="nav-indicator" className="absolute inset-0 bg-[#1A1715] rounded-xl shadow-md -z-0" />
                   )}
                 </>
               )}
@@ -64,24 +69,33 @@ export default function AdminLayout() {
           ))}
         </nav>
 
-        <div className="p-6 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-mute border-t border-ink/10">
-          Est. 2026 · Admin Panel
+        <div className="p-4 border-t border-[#1A1715]/10">
+          <button 
+            onClick={logout}
+            className="flex items-center gap-3 w-full rounded-xl px-4 py-3 text-sm font-medium text-[#b33a3a] hover:bg-[#b33a3a]/10 transition-colors"
+          >
+            <LogOut size={18} />
+            Logout
+          </button>
         </div>
       </motion.aside>
 
       {/* ── MAIN CONTENT ── */}
       <div className="flex-1 min-w-0 flex flex-col h-[100dvh] overflow-hidden">
         {/* Mobile Header */}
-        <header className="md:hidden border-b border-ink/10 bg-cream-50/80 backdrop-blur-md p-4 flex items-center justify-between sticky top-0 z-30">
-          <Link to="/" className="text-xs font-bold text-ink-mute hover:text-red flex items-center gap-1">
+        <header className="md:hidden border-b border-[#1A1715]/10 bg-[#FCFAF5]/90 backdrop-blur-md p-4 flex items-center justify-between sticky top-0 z-30">
+          <Link to="/" className="text-xs font-bold text-[#1A1715]/50 hover:text-[#b33a3a] flex items-center gap-1">
             <ArrowLeft size={14} /> Store
           </Link>
-          <span className="font-display text-lg">Admin<span className="text-red">.</span></span>
+          <span className="font-serif text-lg">Admin<span className="text-[#b33a3a]">.</span></span>
         </header>
 
         {/* Scrollable Content Area */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden p-6 lg:p-10 relative">
-          <div className="mx-auto max-w-7xl">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-6 lg:p-10 relative bg-[#F7F3EC]">
+          {/* Subtle paper texture */}
+          <div className="pointer-events-none fixed inset-0 z-0 opacity-[0.03] mix-blend-multiply" 
+               style={{ backgroundImage: 'url("https://www.transparenttextures.com/patterns/cream-paper.png")' }} />
+          <div className="mx-auto max-w-7xl relative z-10">
             <Outlet />
           </div>
         </main>

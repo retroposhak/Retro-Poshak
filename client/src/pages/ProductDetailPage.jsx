@@ -12,7 +12,9 @@ import {
   ShieldCheck, 
   RefreshCw, 
   Truck,
-  Bell 
+  Bell,
+  Zap,
+  Check
 } from 'lucide-react';
 import { productService } from '../services/productService';
 import ProductCard from '../components/products/ProductCard';
@@ -33,12 +35,16 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [product, setProduct] = useState(null);
   const [related, setRelated] = useState([]);
+  
+  // State for storing other color variants of this design
+  const [colorVariants, setColorVariants] = useState([]);
 
   const [size, setSize] = useState('');
   const [colour, setColour] = useState('');
   const [activeImage, setActiveImage] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
+  const [buyingNow, setBuyingNow] = useState(false);
 
   // Notify Me State
   const [notifyEmail, setNotifyEmail] = useState('');
@@ -52,9 +58,11 @@ export default function ProductDetailPage() {
   useEffect(() => {
     let alive = true;
     setLoading(true);
+    window.scrollTo(0, 0); // Scroll to top when changing colors
+
     productService
       .get(slug)
-      .then((res) => {
+      .then(async (res) => {
         if (!alive) return;
         setProduct(res.product);
         setRelated(res.related);
@@ -62,11 +70,21 @@ export default function ProductDetailPage() {
         const defaultColor = res.product.colors?.[0] || '';
         setColour(defaultColor);
         
-        // Set default active image
         const defaultImages = res.product.colorImages?.[defaultColor] || res.product.images || [];
         setActiveImage(defaultImages[0] || '');
         
         setSize(res.product.sizes?.includes('M') ? 'M' : res.product.sizes?.[0] || '');
+
+        // Fetch all products to find other color variants with the same name
+        try {
+          const allRes = await productService.list({ limit: 50 });
+          const sameNameProducts = allRes.items.filter(
+            p => p.name === res.product.name
+          );
+          setColorVariants(sameNameProducts);
+        } catch (e) {
+          console.error('Failed to fetch color variants', e);
+        }
       })
       .catch((e) => {
         if (alive) {
@@ -75,6 +93,7 @@ export default function ProductDetailPage() {
         }
       })
       .finally(() => alive && setLoading(false));
+      
     return () => { alive = false; };
   }, [slug, navigate]);
 
@@ -90,23 +109,14 @@ export default function ProductDetailPage() {
     return v?.stock ?? 0;
   }, [product, size, colour]);
 
-  // Determine which gallery images to show based on the selected color
   const currentGallery = useMemo(() => {
     if (!product) return [];
     return product.colorImages?.[colour] || product.images || [];
   }, [product, colour]);
 
-  const handleColorSelect = (newColor) => {
-    setColour(newColor);
-    // Reset notify state when changing colors/sizes
-    setNotified(false);
-    setNotifyEmail('');
-    
-    // Get the specific images for the newly selected color
-    const newImages = product.colorImages?.[newColor] || product.images || [];
-    
-    // Set the main image to the first image of the new color
-    setActiveImage(newImages[0] || '');
+  const handleColorVariantClick = (variantProduct) => {
+    if (variantProduct.slug === product.slug) return; 
+    navigate(`/shop/${variantProduct.slug}`);
   };
 
   const handleSizeSelect = (newSize) => {
@@ -130,12 +140,25 @@ export default function ProductDetailPage() {
     }
   };
 
+  const handleBuyNow = async () => {
+    if (!product) return;
+    if (!size || !colour) { toast.error('Choose a size and colour'); return; }
+    if (stockFor <= 0) { toast.error('Out of stock'); return; }
+    setBuyingNow(true);
+    try {
+      await add({ product, size, colour, quantity });
+      navigate('/checkout');
+    } catch (e) {
+      toast.error(e?.response?.data?.message || 'Could not proceed to checkout');
+      setBuyingNow(false);
+    }
+  };
+
   const handleNotify = async (e) => {
     e.preventDefault();
     if (!notifyEmail) return;
     setNotifying(true);
     
-    // Simulate API call for notification request
     setTimeout(() => {
       toast.success("We'll email you when this size is back in stock!");
       setNotified(true);
@@ -189,10 +212,8 @@ export default function ProductDetailPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid gap-12 lg:grid-cols-[1fr_1fr] lg:gap-16 xl:gap-24">
           
-          {/* LEFT: IMAGE GALLERY */}
           <ProductGallery images={currentGallery} activeImage={activeImage} setActiveImage={setActiveImage} />
 
-          {/* RIGHT: PRODUCT INFO */}
           <div className="flex flex-col pt-2 lg:pt-6">
             
             <span className="text-[10px] font-bold tracking-[0.3em] uppercase text-[#b33a3a] mb-3">
@@ -238,24 +259,49 @@ export default function ProductDetailPage() {
 
             <div className="my-8 h-px w-full bg-[#1A1715]/10" />
 
-            {/* Colour Selection */}
+            {/* COLOR VARIANTS SECTION */}
             <div>
               <h3 className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#1A1715] mb-4">
                 Colour — <span className="text-[#1A1715]/50">{colour}</span>
               </h3>
               <div className="flex gap-3">
-                {product.colors.map((c) => (
-                  <button
-                    key={c}
-                    onClick={() => handleColorSelect(c)}
-                    title={c}
-                    className={`relative w-10 h-10 rounded-full border-2 transition-all flex items-center justify-center ${
-                      colour === c ? 'border-[#1A1715] scale-110 shadow-lg' : 'border-transparent hover:scale-105 shadow-sm'
-                    }`}
-                  >
-                    <span className="w-8 h-8 rounded-full shadow-inner" style={{ background: product.colorHex?.[c] || '#ccc' }} />
-                  </button>
-                ))}
+                {colorVariants.map((v) => {
+                  const isCurrent = v.slug === product.slug;
+                  const variantColor = v.colors[0];
+                  
+                  // Check if ALL sizes for this variant are out of stock
+                  const isColorOutOfStock = v.variants.every(variant => variant.stock <= 0);
+
+                  return (
+                    <button
+                      key={v.id}
+                      onClick={() => handleColorVariantClick(v)}
+                      disabled={isColorOutOfStock}
+                      title={isColorOutOfStock ? `${variantColor} (Out of Stock)` : variantColor}
+                      className={`relative w-12 h-12 rounded-full border-2 transition-all flex items-center justify-center ${
+                        isColorOutOfStock 
+                          ? 'opacity-40 cursor-not-allowed border-transparent' 
+                          : isCurrent 
+                            ? 'border-[#1A1715] scale-110 shadow-lg' 
+                            : 'border-[#1A1715]/20 hover:scale-105 shadow-sm'
+                      }`}
+                    >
+                      <span className="w-9 h-9 rounded-full shadow-inner border border-[#1A1715]/10" style={{ background: v.colorHex?.[variantColor] || '#ccc' }} />
+                      
+                      {isCurrent && !isColorOutOfStock && (
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                          <Check size={18} className={variantColor === 'Black' ? 'text-white' : 'text-[#1A1715]'} />
+                        </div>
+                      )}
+
+                      {isColorOutOfStock && (
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                          <div className="w-[80%] h-[2px] bg-red-500 rotate-45 transform origin-center rounded-full" />
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -294,7 +340,7 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            {/* Quantity & Add to Bag / Notify Me */}
+            {/* Quantity & Actions */}
             <div className="mt-10">
               {stockFor <= 0 ? (
                 <div className="bg-[#EBE4D8]/60 p-6 rounded-3xl border border-[#1A1715]/5 flex flex-col gap-4">
@@ -328,29 +374,39 @@ export default function ProductDetailPage() {
                   )}
                 </div>
               ) : (
-                <div className="flex gap-4">
-                  <div className="flex items-center border border-[#1A1715]/20 h-14 bg-transparent rounded-full overflow-hidden px-2">
+                <div className="flex flex-col gap-4">
+                  <div className="flex gap-4">
+                    <div className="flex items-center border border-[#1A1715]/20 h-14 bg-transparent rounded-full overflow-hidden px-2 w-32 shrink-0">
+                      <button
+                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                        className="w-10 h-full flex items-center justify-center text-[#1A1715]/50 hover:text-[#1A1715] transition-colors"
+                      >
+                        <Minus size={16} />
+                      </button>
+                      <span className="flex-1 text-center text-sm font-medium">{quantity}</span>
+                      <button
+                        onClick={() => setQuantity((q) => Math.min(stockFor, q + 1))}
+                        className="w-10 h-full flex items-center justify-center text-[#1A1715]/50 hover:text-[#1A1715] transition-colors"
+                      >
+                        <Plus size={16} />
+                      </button>
+                    </div>
+
                     <button
-                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                      className="w-10 h-full flex items-center justify-center text-[#1A1715]/50 hover:text-[#1A1715] transition-colors"
+                      onClick={addToBag}
+                      disabled={adding}
+                      className="flex-1 h-14 bg-[#1A1715] text-[#F7F3EC] text-xs font-bold tracking-[0.2em] uppercase rounded-full hover:bg-[#b33a3a] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg"
                     >
-                      <Minus size={16} />
-                    </button>
-                    <span className="w-8 text-center text-sm font-medium">{quantity}</span>
-                    <button
-                      onClick={() => setQuantity((q) => Math.min(stockFor, q + 1))}
-                      className="w-10 h-full flex items-center justify-center text-[#1A1715]/50 hover:text-[#1A1715] transition-colors"
-                    >
-                      <Plus size={16} />
+                      {adding ? 'Adding...' : <><ShoppingBag size={16} /> Add to Bag</>}
                     </button>
                   </div>
-
+                  
                   <button
-                    onClick={addToBag}
-                    disabled={adding}
-                    className="flex-1 h-14 bg-[#1A1715] text-[#F7F3EC] text-xs font-bold tracking-[0.2em] uppercase rounded-full hover:bg-[#b33a3a] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg"
+                    onClick={handleBuyNow}
+                    disabled={buyingNow}
+                    className="w-full h-14 bg-[#C8A97E] text-[#1A1715] text-xs font-bold tracking-[0.2em] uppercase rounded-full hover:bg-[#b3956e] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg"
                   >
-                    {adding ? 'Adding...' : <><ShoppingBag size={16} /> Add to Bag</>}
+                    {buyingNow ? 'Processing...' : <><Zap size={16} /> Buy Now</>}
                   </button>
                 </div>
               )}
@@ -358,11 +414,43 @@ export default function ProductDetailPage() {
 
             {/* Trust Badges */}
             <div className="mt-12 grid grid-cols-2 gap-4 text-xs text-[#1A1715]/50 font-sans border-t border-[#1A1715]/10 pt-8">
-              <div className="flex items-center gap-2"><ShieldCheck size={16} className="text-[#C8A97E]" /> 240 GSM Heavyweight</div>
+              <div className="flex items-center gap-2"><ShieldCheck size={16} className="text-[#C8A97E]" /> Premium Fabric</div>
               <div className="flex items-center gap-2"><Truck size={16} className="text-[#C8A97E]" /> Free shipping above ₹1,499</div>
               <div className="flex items-center gap-2"><RefreshCw size={16} className="text-[#C8A97E]" /> 7-Day Returns</div>
               <div className="flex items-center gap-2"><ShoppingBag size={16} className="text-[#C8A97E]" /> COD Available</div>
             </div>
+
+            {/* Detailed Product Description / Fabric Details */}
+            <div className="mt-12 border-t border-[#1A1715]/10 pt-8">
+              <h3 className="font-serif text-2xl text-[#1A1715] mb-6">Product Details</h3>
+              <div className="space-y-4 text-sm text-[#1A1715]/70 font-sans">
+                <div className="grid grid-cols-[120px_1fr] gap-4">
+                  <span className="font-medium text-[#1A1715]">Description</span>
+                  <span>{product.description || 'A premium oversized fit designed for everyday comfort and nostalgia.'}</span>
+                </div>
+                <div className="grid grid-cols-[120px_1fr] gap-4">
+                  <span className="font-medium text-[#1A1715]">Garment Type</span>
+                  <span>{product.garmentType}</span>
+                </div>
+                <div className="grid grid-cols-[120px_1fr] gap-4">
+                  <span className="font-medium text-[#1A1715]">Fabric</span>
+                  <span>Premium Heavyweight Cotton Blend</span>
+                </div>
+                <div className="grid grid-cols-[120px_1fr] gap-4">
+                  <span className="font-medium text-[#1A1715]">Fit</span>
+                  <span>Oversized, Drop Shoulder</span>
+                </div>
+                <div className="grid grid-cols-[120px_1fr] gap-4">
+                  <span className="font-medium text-[#1A1715]">Care</span>
+                  <span>Machine wash cold, inside out. Do not iron directly on the print.</span>
+                </div>
+                <div className="grid grid-cols-[120px_1fr] gap-4">
+                  <span className="font-medium text-[#1A1715]">Country of Origin</span>
+                  <span>India</span>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
 

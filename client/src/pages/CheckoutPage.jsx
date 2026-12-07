@@ -29,6 +29,9 @@ export default function CheckoutPage() {
   const [couponError, setCouponError] = useState('');
   const [applying, setApplying] = useState(false);
   const [placing, setPlacing] = useState(false);
+  
+  // ✅ Flag to prevent redirecting to cart after a successful order
+  const [orderPlaced, setOrderPlaced] = useState(false);
 
   const { register, handleSubmit, formState: { errors } } = useForm({
     defaultValues: {
@@ -53,13 +56,13 @@ export default function CheckoutPage() {
     document.body.appendChild(s);
   }, []);
 
-  // If cart empty → back
+  // If cart empty → back to cart (unless we just placed an order successfully)
   useEffect(() => {
-    if (!items || items.length === 0) {
+    if (!orderPlaced && (!items || items.length === 0)) {
       toast('Your cart is empty', { icon: '🛒' });
       navigate('/cart', { replace: true });
     }
-  }, [items, navigate]);
+  }, [items, navigate, orderPlaced]);
 
   // Server-authoritative totals
   const discountedTotals = (() => {
@@ -121,7 +124,9 @@ export default function CheckoutPage() {
       });
 
       if (!result.requiresPayment) {
-        await refresh();
+        // ✅ Mark as placed so the empty-cart redirect does not fire
+        setOrderPlaced(true);
+        await refresh(); 
         navigate(`/order-success/${result.order.orderId}`, { replace: true });
         return;
       }
@@ -130,19 +135,14 @@ export default function CheckoutPage() {
     } catch (err) {
       const msg = err?.response?.data?.message || 'Could not place order';
       toast.error(msg);
-    } finally {
-      setPlacing(false);
+      setPlacing(false); 
     }
   };
 
   const openRazorpay = async (order) => {
-    const keyId = import.meta.env.VITE_RAZORPAY_KEY_ID;
-    if (!keyId) {
-      toast.error('Prepaid payments are not configured. Use COD.');
-      return;
-    }
     if (!window.Razorpay) {
-      toast.error('Razorpay SDK not loaded yet — retry in a moment');
+      toast.error('Razorpay SDK not loaded. Please refresh the page.');
+      setPlacing(false);
       return;
     }
 
@@ -150,7 +150,7 @@ export default function CheckoutPage() {
       const rzpOrder = await paymentService.createRazorpayOrder(order.orderId);
 
       const options = {
-        key: rzpOrder.keyId,
+        key: rzpOrder.keyId, 
         amount: rzpOrder.amount,
         currency: rzpOrder.currency,
         name: 'Retro Poshak',
@@ -161,7 +161,7 @@ export default function CheckoutPage() {
           email: user.email,
           contact: user.phone || '',
         },
-        theme: { color: '#b33a3a' },
+        theme: { color: '#1A1715' },
         handler: async (response) => {
           try {
             await paymentService.verify({
@@ -169,10 +169,14 @@ export default function CheckoutPage() {
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
             });
-            await refresh();
+            // ✅ Mark as placed so the empty-cart redirect does not fire
+            setOrderPlaced(true);
+            await refresh(); 
+            toast.success('Payment successful!');
             navigate(`/order-success/${order.orderId}`, { replace: true });
           } catch (e) {
-            toast.error('Payment verification failed — contact support with order ID ' + order.orderId);
+            toast.error('Payment verification failed. Contact support with ID: ' + order.orderId);
+            setPlacing(false);
           }
         },
         modal: {
@@ -184,10 +188,12 @@ export default function CheckoutPage() {
       };
 
       const rzp = new window.Razorpay(options);
+      
       rzp.on('payment.failed', function (response){
-        toast.error('Payment failed: ' + response.error.description);
+        toast.error(`Payment failed: ${response.error.description}`);
         setPlacing(false);
       });
+      
       rzp.open();
     } catch (error) {
       toast.error(error?.response?.data?.message || 'Failed to initialize payment');

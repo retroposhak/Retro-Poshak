@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import InnerImageZoom from 'react-inner-image-zoom';
 import 'react-inner-image-zoom/lib/styles.min.css';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 // Safely encode paths for URLs
 const getImageUrl = (path) => {
@@ -21,6 +22,16 @@ export default function ProductGallery({ images = [], activeImage, setActiveImag
   if (!images.length) {
     return <div className="w-full bg-[#EBE4D8] aspect-[3/4] rounded-3xl" />;
   }
+
+  const handlePrev = () => {
+    const prevIdx = safeIndex === 0 ? images.length - 1 : safeIndex - 1;
+    setActiveImage(images[prevIdx]);
+  };
+
+  const handleNext = () => {
+    const nextIdx = safeIndex === images.length - 1 ? 0 : safeIndex + 1;
+    setActiveImage(images[nextIdx]);
+  };
 
   return (
     <div className="flex flex-col-reverse lg:flex-row gap-6 w-full items-start">
@@ -47,8 +58,27 @@ export default function ProductGallery({ images = [], activeImage, setActiveImag
         </div>
       )}
 
-      {/* Main Image Container - Fixed to prevent cropping */}
-      <div className="relative flex-1 w-full bg-[#EBE4D8] overflow-hidden rounded-3xl shadow-xl p-4 sm:p-8">
+      {/* Main Image Container */}
+      <div className="relative flex-1 w-full bg-[#EBE4D8] overflow-hidden rounded-3xl shadow-xl p-4 sm:p-8 group">
+        
+        {/* Slide Arrows */}
+        {images.length > 1 && (
+          <>
+            <button 
+              onClick={handlePrev}
+              className="absolute left-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 bg-white/80 backdrop-blur-md rounded-full flex items-center justify-center hover:bg-white hover:scale-110 text-[#1A1715] transition-all shadow-md opacity-0 group-hover:opacity-100"
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <button 
+              onClick={handleNext}
+              className="absolute right-4 top-1/2 -translate-y-1/2 z-20 h-10 w-10 bg-white/80 backdrop-blur-md rounded-full flex items-center justify-center hover:bg-white hover:scale-110 text-[#1A1715] transition-all shadow-md opacity-0 group-hover:opacity-100"
+            >
+              <ChevronRight size={20} />
+            </button>
+          </>
+        )}
+
         <AnimatePresence mode="wait">
           <motion.div
             key={activeImage}
@@ -68,7 +98,6 @@ export default function ProductGallery({ images = [], activeImage, setActiveImag
               hideHint={true}
               className="w-full h-auto"
               imgAttributes={{ 
-                // Changed object-cover to object-contain to prevent cropping
                 className: "w-full h-auto max-h-[80vh] object-contain drop-shadow-2xl", 
                 loading: "eager" 
               }}

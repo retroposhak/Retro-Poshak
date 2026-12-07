@@ -13,7 +13,7 @@ let razorpay = null;
 function getRazorpay() {
   if (razorpay) return razorpay;
   if (!env.razorpay.keyId || !env.razorpay.keySecret) {
-    throw ApiError.badRequest('Prepaid payments are not configured. Use COD.');
+    throw ApiError.badRequest('Prepaid payments are not configured on the server.');
   }
   razorpay = new Razorpay({
     key_id: env.razorpay.keyId,
@@ -22,8 +22,6 @@ function getRazorpay() {
   return razorpay;
 }
 
-// POST /api/payments/create-order
-// body: { orderId }  — internal order ID (RP...)
 export const createRazorpayOrder = asyncHandler(async (req, res) => {
   const { orderId } = req.body;
   const order = await Order.findOne({ orderId, user: req.user._id });
@@ -33,7 +31,6 @@ export const createRazorpayOrder = asyncHandler(async (req, res) => {
     throw ApiError.badRequest('Order is already paid');
   }
 
-  // Razorpay expects amount in paise (multiply by 100)
   const amountInPaise = Math.round(order.total * 100);
   
   if (amountInPaise < 100) {
@@ -57,13 +54,11 @@ export const createRazorpayOrder = asyncHandler(async (req, res) => {
       id: rzpOrder.id,
       amount: rzpOrder.amount,
       currency: rzpOrder.currency,
-      keyId: env.razorpay.keyId,
+      keyId: env.razorpay.keyId, // Sent to frontend
     },
   });
 });
 
-// POST /api/payments/verify
-// body: { razorpay_order_id, razorpay_payment_id, razorpay_signature }
 export const verifyPayment = asyncHandler(async (req, res) => {
   const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
   
@@ -71,7 +66,6 @@ export const verifyPayment = asyncHandler(async (req, res) => {
     throw ApiError.badRequest('Missing payment fields');
   }
 
-  // Verify the cryptographic signature
   const expected = crypto
     .createHmac('sha256', env.razorpay.keySecret)
     .update(`${razorpay_order_id}|${razorpay_payment_id}`)
@@ -96,7 +90,6 @@ export const verifyPayment = asyncHandler(async (req, res) => {
     razorpaySignature: razorpay_signature,
   });
 
-  // Send Order Confirmation Email (Prepaid)
   try {
     await sendOrderConfirmationEmail(req.user.email, req.user.name, order);
   } catch (e) {
@@ -106,12 +99,12 @@ export const verifyPayment = asyncHandler(async (req, res) => {
   res.json({ success: true, order: order.toPublicJSON() });
 });
 
-/// POST /api/payments/webhook  — called by Razorpay servers
+// ✅ The missing Webhook function
 export const webhook = asyncHandler(async (req, res) => {
   const signature = req.headers['x-razorpay-signature'];
   if (!signature) return res.status(400).end();
 
-  // ✅ Use req.rawBody for cryptographic verification
+  // Use req.rawBody for cryptographic verification
   const expected = crypto
     .createHmac('sha256', env.razorpay.webhookSecret)
     .update(req.rawBody)

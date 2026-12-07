@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import express from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import {
   createRazorpayOrder,
@@ -9,10 +8,10 @@ import {
 
 const router = Router();
 
-// Webhook uses raw body — mount BEFORE express.json() in app.js if you ever
-// upgrade to use `express.raw()`. Here we rely on Razorpay's canonical JSON.
+// Webhook route (does not use requireAuth as Razorpay calls it directly)
 router.post('/webhook', webhook);
 
+// Protected routes
 router.use(requireAuth);
 router.post('/create-order', createRazorpayOrder);
 router.post('/verify', verifyPayment);

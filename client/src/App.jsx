@@ -10,6 +10,7 @@ import {
   Clock,
   ChevronRight,
   ArrowUp,
+  CheckCircle2
 } from "lucide-react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { CartProvider, useCart } from "./context/CartContext";
@@ -92,7 +93,6 @@ export default function App() {
       <CartProvider>
         <WishlistProvider>
           <div className="min-h-dvh flex flex-col bg-[#F7F3EC]">
-            {/* ✅ Added ScrollToTop here so it runs on every page navigation */}
             <ScrollToTop />
 
             {!isAuthPage && !isAdminPage && <Navbar />}
@@ -147,8 +147,6 @@ export default function App() {
 
 /* ═══════════════════════════════════════════════════════════════════
    GLOBAL FLOATING WIDGETS
-   - WhatsApp chat button (bottom-right, always visible)
-   - Scroll-to-top button (bottom-right, appears after scrolling)
    ═══════════════════════════════════════════════════════════════════ */
 function FloatingWidgets() {
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -158,7 +156,7 @@ function FloatingWidgets() {
       setShowScrollTop(window.scrollY > 300);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll(); // set initial state
+    onScroll();
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
@@ -172,7 +170,6 @@ function FloatingWidgets() {
 
   return (
     <div className="fixed bottom-5 right-5 z-[100] flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
-      {/* Scroll-to-top button — appears after scrolling down */}
       <button
         type="button"
         onClick={scrollToTop}
@@ -190,7 +187,6 @@ function FloatingWidgets() {
         <ArrowUp size={20} strokeWidth={2} className="group-hover:-translate-y-0.5 transition-transform" />
       </button>
 
-      {/* WhatsApp chat button — always visible */}
       <a
         href={whatsappHref}
         target="_blank"
@@ -201,9 +197,7 @@ function FloatingWidgets() {
           bg-[#25D366] text-white shadow-[0_8px_24px_rgba(37,211,102,0.45)]
           hover:bg-[#1ebe5b] hover:scale-110 transition-all duration-300"
       >
-        {/* Pulsing ring */}
         <span className="absolute inset-0 rounded-full bg-[#25D366] opacity-60 animate-ping" aria-hidden="true" />
-        {/* WhatsApp glyph */}
         <svg
           width="30"
           height="30"
@@ -214,7 +208,6 @@ function FloatingWidgets() {
         >
           <path d="M20.52 3.48A11.94 11.94 0 0 0 12.04 0C5.5 0 .2 5.3.2 11.84c0 2.09.55 4.13 1.6 5.93L0 24l6.4-1.68a11.83 11.83 0 0 0 5.64 1.44h.01c6.54 0 11.84-5.3 11.84-11.84 0-3.16-1.23-6.13-3.37-8.44ZM12.05 21.5h-.01a9.65 9.65 0 0 1-4.92-1.35l-.35-.21-3.8 1 1.02-3.7-.23-.38a9.62 9.62 0 0 1-1.48-5.13c0-5.32 4.33-9.65 9.66-9.65 2.58 0 5 1 6.82 2.83a9.58 9.58 0 0 1 2.83 6.83c0 5.33-4.33 9.76-9.54 9.76Zm5.3-7.22c-.29-.15-1.71-.84-1.98-.94-.27-.1-.46-.15-.66.15-.19.29-.75.94-.92 1.13-.17.19-.34.21-.63.07-.29-.15-1.22-.45-2.32-1.43-.86-.77-1.44-1.71-1.61-2-.17-.29-.02-.45.13-.6.13-.13.29-.34.44-.51.15-.17.19-.29.29-.48.1-.19.05-.36-.02-.51-.07-.15-.66-1.59-.9-2.18-.24-.57-.48-.49-.66-.5l-.56-.01c-.19 0-.51.07-.78.36-.27.29-1.02 1-1.02 2.43 0 1.43 1.04 2.82 1.19 3.01.15.19 2.05 3.13 4.97 4.39.69.3 1.24.48 1.66.61.7.22 1.33.19 1.83.12.56-.08 1.71-.7 1.95-1.37.24-.67.24-1.25.17-1.37-.07-.12-.27-.19-.56-.34Z" />
         </svg>
-        {/* Tooltip on hover */}
         <span className="absolute right-full mr-3 whitespace-nowrap rounded-md bg-[#1A1715] px-3 py-1.5 text-xs font-cond uppercase tracking-wider text-[#F7F3EC] opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity shadow-lg">
           Chat on WhatsApp
         </span>
@@ -245,7 +238,6 @@ function Navbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Close menus on route change
   const location = useLocation();
   useEffect(() => {
     setMobileOpen(false);
@@ -263,7 +255,6 @@ function Navbar() {
 
   return (
     <>
-      {/* Animated Announcement Ticker */}
       <div className="bg-[#1A1715] text-[#C8A97E] text-[10px] font-cond uppercase tracking-[0.2em] py-2.5 overflow-hidden border-b border-[#C8A97E]/20 flex">
         <div className="animate-marquee whitespace-nowrap inline-block">
           <span className="mx-4">Free shipping on orders above ₹2499</span> •
@@ -277,10 +268,8 @@ function Navbar() {
         </div>
       </div>
 
-      {/* Main Navbar */}
       <nav className="sticky top-0 z-50 bg-[#1A1715]/95 backdrop-blur-md text-[#F7F3EC] shadow-xl border-b border-[#C8A97E]/10 transition-all duration-300">
         <div className="max-w-7xl mx-auto flex h-20 items-center justify-between px-4 sm:px-6 lg:px-8 gap-4">
-          {/* Hamburger Toggle - Visible on Mobile and Tablets (up to XL) */}
           <button
             className="xl:hidden text-[#C8A97E] p-2 -ml-2 hover:scale-110 transition-transform flex-shrink-0"
             onClick={() => setMobileOpen(!mobileOpen)}
@@ -302,7 +291,6 @@ function Navbar() {
             </svg>
           </button>
 
-          {/* Logo */}
           <Link to="/" className="group flex items-center flex-shrink-0">
             <img
               src="/assets/images/Retro_Poshak_Logo.png"
@@ -318,7 +306,6 @@ function Navbar() {
             </span>
           </Link>
 
-          {/* Desktop Nav Links - Hidden until XL (1280px) */}
           <div className="hidden xl:flex items-center gap-6 2xl:gap-8 font-cond text-[12px] 2xl:text-[13px] font-medium tracking-[0.2em] uppercase flex-shrink-0">
             {[
               { path: "/", label: "Home" },
@@ -352,9 +339,7 @@ function Navbar() {
             )}
           </div>
 
-          {/* Right Side: Search, Profile, Wishlist, Cart */}
           <div className="flex items-center gap-3 sm:gap-5 flex-shrink-0">
-            {/* Aesthetic Expanding Search Bar - Hidden on Mobile (handled below) */}
             <form
               onSubmit={handleSearch}
               className="hidden sm:flex relative group items-center bg-[#2A2522] border border-[#C8A97E]/20 rounded-full px-4 py-2 transition-all duration-300 focus-within:bg-[#1A1715] focus-within:border-[#C8A97E]/60 focus-within:shadow-[0_0_15px_rgba(200,169,126,0.15)] w-48 lg:w-64"
@@ -370,7 +355,6 @@ function Navbar() {
             </form>
 
             <div className="flex items-center gap-3 sm:gap-4 border-l border-[#C8A97E]/20 pl-3 sm:pl-5">
-              {/* User Profile */}
               <div className="relative" ref={profileRef}>
                 <button
                   onClick={() => setProfileOpen(!profileOpen)}
@@ -408,7 +392,6 @@ function Navbar() {
                 )}
               </div>
 
-              {/* Wishlist */}
               <Link to="/wishlist" className="relative text-[#F7F3EC]/80 hover:text-[#C8A97E] hover:scale-110 transition-all">
                 <Heart size={20} strokeWidth={1.5} />
                 {wishlistCount > 0 && (
@@ -418,7 +401,6 @@ function Navbar() {
                 )}
               </Link>
 
-              {/* Cart */}
               <Link to="/cart" className="relative text-[#F7F3EC]/80 hover:text-[#C8A97E] hover:scale-110 transition-all">
                 <ShoppingBag size={20} strokeWidth={1.5} />
                 {cartCount > 0 && (
@@ -431,7 +413,6 @@ function Navbar() {
           </div>
         </div>
 
-        {/* Mobile-Only Search Bar */}
         <div className="sm:hidden px-4 pb-4 pt-2 bg-[#1A1715]">
           <form
             onSubmit={handleSearch}
@@ -448,7 +429,6 @@ function Navbar() {
           </form>
         </div>
 
-        {/* Mobile/Tablet Menu Dropdown */}
         <div className={`xl:hidden overflow-hidden transition-all duration-500 bg-[#1A1715] border-t border-[#C8A97E]/10 ${mobileOpen ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'}`}>
           <div className="px-4 py-6 space-y-4 text-sm font-cond tracking-[0.15em] uppercase text-[#F7F3EC]">
             <Link to="/" className="block hover:text-[#C8A97E]">Home</Link>
@@ -469,80 +449,96 @@ function Navbar() {
   );
 }
 
-// ── Footer (Dark Aesthetic) ──
+// ── Footer (Dark Aesthetic with Curved Layout) ──
 function Footer() {
   const [email, setEmail] = useState("");
-  const [subscribed, setSubscribed] = useState(false);
+  const [status, setStatus] = useState("idle");
+  const [errorMessage, setErrorMessage] = useState("");
   const currentYear = new Date().getFullYear();
 
   const subscribe = async (e) => {
     e.preventDefault();
-    if (!email) return;
+    if (!email || status === 'loading') return;
+    
+    setStatus('loading');
+    setErrorMessage("");
+    
     try {
       const { newsletterService } = await import("./services/newsletterService");
       await newsletterService.subscribe(email);
-      setSubscribed(true);
+      
+      setStatus('success');
       setEmail("");
-      setTimeout(() => setSubscribed(false), 3000);
-    } catch { /* silent */ }
+      setTimeout(() => setStatus('idle'), 4000);
+    } catch (err) {
+      setStatus('error');
+      setErrorMessage(err?.response?.data?.message || "Could not subscribe. Please try again.");
+    }
   };
 
   return (
-    <footer className="relative bg-[#1A1715] text-[#F7F3EC] pt-20 pb-10 overflow-hidden border-t border-[#C8A97E]/20">
-      {/* Watermark Background - Fixed spelling from Yaadein to YAADEIN */}
+    <footer className="relative bg-[#1A1715] text-[#F7F3EC] pt-24 pb-10 overflow-hidden">
+      
+      {/* Curved decorative background element */}
+      <div className="absolute top-0 left-0 right-0 h-24 bg-[#F7F3EC] rounded-b-[50%] scale-x-110 -translate-y-1/2 opacity-10 pointer-events-none" />
+
+      {/* Watermark Background */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 text-[200px] md:text-[300px] font-display text-white/[0.02] pointer-events-none select-none tracking-tighter mix-blend-overlay">
         YAADEIN
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Newsletter Strip */}
-        <div className="flex flex-col xl:flex-row items-center justify-between border-b border-[#C8A97E]/20 pb-16 mb-16 gap-12">
-          <div className="text-center xl:text-left flex-1">
-            <span className="font-script text-3xl text-[#C8A97E] mb-2 block">Join the club</span>
-            <h3 className="font-serif text-4xl md:text-5xl text-[#F7F3EC] tracking-tight">
-              STAY IN THE LOOP<span className="text-[#C8A97E]">.</span>
-            </h3>
-            <p className="text-[#F7F3EC]/50 text-sm mt-3 font-light max-w-md mx-auto xl:mx-0 font-sans">
-              Get early access to new drops, nostalgic stories, and special offers straight to your inbox.
-            </p>
-          </div>
-
-          <form onSubmit={subscribe} className="flex w-full max-w-md border-b border-[#C8A97E]/50 pb-2 relative group">
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your email address"
-              className="bg-transparent text-[#F7F3EC] text-base w-full outline-none placeholder:text-[#F7F3EC]/30 font-sans tracking-wide"
-              required
-            />
-            <button className="text-[#C8A97E] text-sm font-cond uppercase tracking-[0.2em] hover:text-white transition-colors whitespace-nowrap ml-4 flex items-center gap-2">
-              {subscribed ? "Subscribed ✓" : "Subscribe"}
-              {!subscribed && <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />}
-            </button>
-            <span className="absolute bottom-0 left-0 w-full h-[1px] bg-[#F7F3EC] transform origin-left scale-x-0 group-focus-within:scale-x-100 transition-transform duration-500 ease-out" />
-          </form>
-
-          {/* Polaroids Decoration */}
-          <div className="hidden 2xl:flex items-center gap-6 shrink-0">
-            <div className="relative bg-[#F7F3EC] p-2 pb-6 shadow-lg rotate-[-4deg] w-28 hover:rotate-0 hover:scale-105 transition-all duration-300">
-              <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-10 h-4 bg-[#C8A97E]/40 mix-blend-multiply" />
-              <img src="/assets/images/shopbystory/dostonkibaithak.jpeg" alt="Dosti" className="w-full h-24 object-cover grayscale-[30%]" />
-              <p className="absolute bottom-2 left-0 w-full text-center font-script text-sm text-[#1A1715]/60">dosti</p>
+        
+        {/* Newsletter Strip - Now a curved, floating card */}
+        <div className="relative bg-[#2A2522] rounded-[2rem] p-8 md:p-12 shadow-2xl border border-[#C8A97E]/20 mb-20 -mt-32">
+          <div className="flex flex-col xl:flex-row items-center justify-between gap-10">
+            
+            <div className="text-center xl:text-left flex-1">
+              <span className="font-script text-3xl text-[#C8A97E] mb-2 block">Join the club</span>
+              <h3 className="font-serif text-4xl md:text-5xl text-[#F7F3EC] tracking-tight">
+                STAY IN THE LOOP<span className="text-[#C8A97E]">.</span>
+              </h3>
+              <p className="text-[#F7F3EC]/50 text-sm mt-3 font-light max-w-md mx-auto xl:mx-0 font-sans">
+                Get early access to new drops, nostalgic stories, and special offers straight to your inbox.
+              </p>
             </div>
-            <div className="relative bg-[#F7F3EC] p-2 pb-6 shadow-lg rotate-[3deg] w-28 hover:rotate-0 hover:scale-105 transition-all duration-300">
-              <div className="absolute -top-2 left-1/2 -translate-x-1/2 w-10 h-4 bg-[#C8A97E]/40 mix-blend-multiply" />
-              <img src="/assets/images/shopbystory/wohgaanewohdin.jpeg" alt="Yaadein" className="w-full h-24 object-cover grayscale-[30%]" />
-              <p className="absolute bottom-2 left-0 w-full text-center font-script text-sm text-[#1A1715]/60">yaadein</p>
-            </div>
-            <div className="font-script text-2xl text-[#C8A97E] rotate-[-2deg] leading-tight">
-              Same<br />gully.<br />New fits.
+
+            <div className="w-full max-w-md">
+              <form onSubmit={subscribe} className="flex border-b border-[#C8A97E]/50 pb-2 relative group w-full">
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email address"
+                  className="bg-transparent text-[#F7F3EC] text-base w-full outline-none placeholder:text-[#F7F3EC]/30 font-sans tracking-wide"
+                  required
+                  disabled={status === 'loading'}
+                />
+                <button 
+                  disabled={status === 'loading'}
+                  className="text-[#C8A97E] text-sm font-cond uppercase tracking-[0.2em] hover:text-white transition-colors whitespace-nowrap ml-4 flex items-center gap-2 disabled:opacity-50"
+                >
+                  {status === 'loading' ? "..." : status === 'success' ? "Subscribed ✓" : "Subscribe"}
+                  {status === 'idle' && <ChevronRight size={16} className="group-hover:translate-x-1 transition-transform" />}
+                </button>
+                <span className="absolute bottom-0 left-0 w-full h-[1px] bg-[#F7F3EC] transform origin-left scale-x-0 group-focus-within:scale-x-100 transition-transform duration-500 ease-out" />
+              </form>
+              
+              {status === 'success' && (
+                <p className="text-green-500 text-xs mt-2 flex items-center gap-1">
+                  <CheckCircle2 size={12} /> Welcome to the loop!
+                </p>
+              )}
+              {status === 'error' && (
+                <p className="text-red-500 text-xs mt-2">{errorMessage}</p>
+              )}
             </div>
           </div>
         </div>
 
         {/* Main Links Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-5 gap-10 mb-20 text-sm font-sans font-light">
+          
           <div className="col-span-2 xl:col-span-2 pr-8">
             <Link to="/" className="inline-block mb-6 group">
               <img
@@ -559,9 +555,32 @@ function Footer() {
             <p className="text-[#F7F3EC]/50 leading-relaxed mb-8 max-w-xs">
               Premium oversized tees inspired by real Indian nostalgia. We turn memories into everyday fits.
             </p>
+            
             <div className="flex gap-4">
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" className="h-10 w-10 rounded-full border border-[#C8A97E]/30 flex items-center justify-center text-[#C8A97E] hover:bg-[#C8A97E] hover:text-[#1A1715] transition-all duration-300 hover:-translate-y-1">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+              <a 
+                href="https://www.instagram.com/retro_poshak?lqvp=MXVmeHI1dnU3cDE3ag==" 
+                target="_blank" 
+                rel="noreferrer" 
+                className="h-10 w-10 rounded-full border border-[#C8A97E]/30 flex items-center justify-center text-[#C8A97E] hover:bg-[#C8A97E] hover:text-[#1A1715] transition-all duration-300 hover:-translate-y-1"
+                aria-label="Instagram"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                </svg>
+              </a>
+
+              <a 
+                href="https://www.facebook.com/share/1b2WbQHz6B/" 
+                target="_blank" 
+                rel="noreferrer" 
+                className="h-10 w-10 rounded-full border border-[#C8A97E]/30 flex items-center justify-center text-[#C8A97E] hover:bg-[#C8A97E] hover:text-[#1A1715] transition-all duration-300 hover:-translate-y-1"
+                aria-label="Facebook"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
+                </svg>
               </a>
             </div>
           </div>
