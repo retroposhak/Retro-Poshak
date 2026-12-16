@@ -23,17 +23,27 @@ function flushQueue(error, resolved) {
 api.interceptors.response.use(
   (res) => res,
   async (error) => {
-    const original = error.config;
+    const original = error.config || {};
     const status = error.response?.status;
-    
-    // Log the error for debugging
-    console.error(`API Error [${status}] on ${original.url}:`, error.response?.data);
+    const url = original.url || '';
 
-    const isRefreshRequest = original.url.includes('/auth/refresh');
-    const isAuthRequest = original.url.includes('/auth/login') || original.url.includes('/auth/register');
-    const isMeRequest = original.url.includes('/auth/me');
+    const isRefreshRequest = url.includes('/auth/refresh');
+    const isAuthRequest = url.includes('/auth/login') || url.includes('/auth/register');
+    const isMeRequest = url.includes('/auth/me');
 
-    if (status === 401 && original && !original._retry && !isRefreshRequest && !isAuthRequest && !isMeRequest) {
+    // Only log unexpected errors (silence guest 401 on /auth/me)
+    if (!(isMeRequest && status === 401)) {
+      console.error(`API Error [${status}] on ${url}:`, error.response?.data || error.message);
+    }
+
+    if (
+      status === 401 &&
+      original &&
+      !original._retry &&
+      !isRefreshRequest &&
+      !isAuthRequest &&
+      !isMeRequest
+    ) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           pendingQueue.push({ resolve, reject });

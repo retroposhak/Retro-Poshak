@@ -30,7 +30,6 @@ export default defineConfig(({ command }) => {
 
     resolve: {
       alias: {
-        // Use import.meta.dirname to resolve the future native config loader warning
         '@': path.resolve(import.meta.dirname, './src'),
       },
     },
@@ -50,14 +49,12 @@ export default defineConfig(({ command }) => {
     },
 
     build: {
-      chunkSizeWarningLimit: 450,
+      chunkSizeWarningLimit: 500,
       assetsInlineLimit: 4096,
       cssCodeSplit: false,
       sourcemap: process.env.VITE_STAGING === '1',
-      reportCompressedSize: true,
-
-      // The problematic line `minify: 'esbuild'` has been removed.
-      // Vite 8 now defaults to the Oxc minifier, which requires no extra install.
+      reportCompressedSize: false, // skips gzip calc — faster builds
+      target: 'es2020',
 
       rollupOptions: {
         output: {
@@ -77,36 +74,61 @@ export default defineConfig(({ command }) => {
 
           manualChunks: (id) => {
             if (!id.includes('node_modules')) return undefined;
+
+            // Core React + Router
             if (
               id.includes('node_modules/react/') ||
               id.includes('node_modules/react-dom/') ||
               id.includes('node_modules/react-router') ||
               id.includes('node_modules/scheduler/')
             ) return 'vendor-react';
-            if (id.includes('node_modules/framer-motion/')) return 'vendor-motion';
+
+            // Animation
+            if (
+              id.includes('node_modules/framer-motion/') ||
+              id.includes('node_modules/motion-dom/') ||
+              id.includes('node_modules/motion-utils/')
+            ) return 'vendor-motion';
+
+            // Charts (Recharts + D3 ecosystem) — main cause of 538 kB chunk
+            if (
+              id.includes('node_modules/recharts/') ||
+              id.includes('node_modules/d3-') ||
+              id.includes('node_modules/internmap/') ||
+              id.includes('node_modules/decimal.js-light/') ||
+              id.includes('node_modules/fast-deep-equal/')
+            ) return 'vendor-charts';
+
+            // Icons
             if (id.includes('node_modules/lucide-react/')) return 'vendor-icons';
+
+            // HTTP
             if (
               id.includes('node_modules/axios/') ||
               id.includes('node_modules/follow-redirects/') ||
               id.includes('node_modules/proxy-from-env/')
             ) return 'vendor-http';
+
+            // Forms
             if (
               id.includes('node_modules/react-hook-form/') ||
               id.includes('node_modules/@hookform/')
             ) return 'vendor-forms';
+
+            // Toast
             if (id.includes('node_modules/react-hot-toast/')) return 'vendor-toast';
+
             return 'vendor-misc';
           },
         },
       },
-
-      target: 'es2020',
     },
 
     optimizeDeps: {
       include: [
         'react', 'react-dom', 'react-router-dom', 'framer-motion',
         'lucide-react', 'axios', 'react-hook-form', 'react-hot-toast',
+        'recharts',
       ],
     },
 

@@ -1,11 +1,15 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import { authService } from '../services/authService';
 
 const AuthContext = createContext(null);
 
+const PUBLIC_AUTH_ROUTES = ['/login', '/signup'];
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const location = useLocation();
 
   const refreshUser = useCallback(async () => {
     try {
@@ -19,6 +23,12 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    // Skip /auth/me check on login/signup pages to avoid expected 401 in console
+    if (PUBLIC_AUTH_ROUTES.includes(location.pathname)) {
+      setLoading(false);
+      return;
+    }
+
     let alive = true;
     (async () => {
       try {
@@ -30,10 +40,12 @@ export function AuthProvider({ children }) {
         if (alive) setLoading(false);
       }
     })();
+
     return () => {
       alive = false;
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Run once on app mount
 
   useEffect(() => {
     const onExpired = () => setUser(null);

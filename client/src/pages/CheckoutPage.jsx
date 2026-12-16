@@ -3,7 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CreditCard, Truck, Tag, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { 
+  CreditCard, 
+  Truck, 
+  Tag, 
+  ArrowRight, 
+  ShieldCheck, 
+  CheckCircle2, 
+  MapPin, 
+  Loader2 
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { orderService } from '../services/orderService';
@@ -29,11 +38,12 @@ export default function CheckoutPage() {
   const [couponError, setCouponError] = useState('');
   const [applying, setApplying] = useState(false);
   const [placing, setPlacing] = useState(false);
-  
-  // ✅ Flag to prevent redirecting to cart after a successful order
   const [orderPlaced, setOrderPlaced] = useState(false);
+  
+  // ✅ State for location fetching
+  const [fetchingLocation, setFetchingLocation] = useState(false);
 
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const { register, handleSubmit, setValue, formState: { errors } } = useForm({
     defaultValues: {
       fullName: user?.name || '',
       phone: user?.phone || '',
@@ -63,6 +73,77 @@ export default function CheckoutPage() {
       navigate('/cart', { replace: true });
     }
   }, [items, navigate, orderPlaced]);
+
+  // ✅ Fetch Location Function (BigDataCloud — free, no API key)
+  const handleGetLocation = () => {
+    if (!navigator.geolocation) {
+      toast.error('Geolocation is not supported by your browser');
+      return;
+    }
+
+    setFetchingLocation(true);
+    toast.loading('Fetching your location...', { id: 'geo' });
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+
+        // Guard: GPS often returns 0,0 before locking
+        if (Math.abs(latitude) < 0.0001 && Math.abs(longitude) < 0.0001) {
+          toast.error('GPS signal not locked. Please try again.', { id: 'geo' });
+          setFetchingLocation(false);
+          return;
+        }
+
+        try {
+          const url = new URL('https://api.bigdatacloud.net/data/reverse-geocode-client');
+          url.searchParams.set('latitude', latitude);
+          url.searchParams.set('longitude', longitude);
+          url.searchParams.set('localityLanguage', 'en');
+
+          const response = await fetch(url.toString());
+          if (!response.ok) throw new Error('Geocode request failed');
+          const data = await response.json();
+
+          // BigDataCloud returns structured fields directly
+          // Fallback chain handles Indian addresses where `city` may be empty
+          const city = data.city || data.locality || data.localityInfo?.administrative?.[3]?.name || '';
+          const state = data.principalSubdivision || data.localityInfo?.administrative?.[1]?.name || '';
+          const pincode = data.postcode || '';
+          const locality = data.locality || data.localityInfo?.administrative?.[3]?.name || '';
+          const street = data.street || '';
+
+          // Build line1 from street + locality when available
+          const line1 = [street, locality].filter(Boolean).join(', ') || city;
+
+          if (!city && !locality && !line1) {
+            toast.error('Could not find address. Please enter manually.', { id: 'geo' });
+          } else {
+            setValue('line1', line1, { shouldValidate: true });
+            setValue('city', city, { shouldValidate: true });
+            setValue('state', state, { shouldValidate: true });
+            setValue('pincode', pincode, { shouldValidate: true });
+            toast.success('Location fetched! Please verify the details.', { id: 'geo' });
+          }
+        } catch (error) {
+          toast.error('Failed to fetch address details. Please enter manually.', { id: 'geo' });
+        } finally {
+          setFetchingLocation(false);
+        }
+      },
+      (error) => {
+        setFetchingLocation(false);
+        // Friendlier messages for common geolocation errors
+        const msg =
+          error.code === 1 ? 'Location permission denied. Please allow access and try again.' :
+          error.code === 2 ? 'Location unavailable. Check your GPS and try again.' :
+          error.code === 3 ? 'Location request timed out. Please try again.' :
+          error.message || 'Please allow location access.';
+        toast.error(msg, { id: 'geo' });
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  };
 
   // Server-authoritative totals
   const discountedTotals = (() => {
@@ -124,7 +205,6 @@ export default function CheckoutPage() {
       });
 
       if (!result.requiresPayment) {
-        // ✅ Mark as placed so the empty-cart redirect does not fire
         setOrderPlaced(true);
         await refresh(); 
         navigate(`/order-success/${result.order.orderId}`, { replace: true });
@@ -169,7 +249,6 @@ export default function CheckoutPage() {
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
             });
-            // ✅ Mark as placed so the empty-cart redirect does not fire
             setOrderPlaced(true);
             await refresh(); 
             toast.success('Payment successful!');
@@ -223,9 +302,26 @@ export default function CheckoutPage() {
           >
             
             <div className="bg-[#FCFAF5] border border-[#1A1715]/10 rounded-3xl p-6 sm:p-8 shadow-sm">
-              <div className="flex items-center gap-3 mb-6 border-b border-[#1A1715]/10 pb-4">
-                <Truck size={20} className="text-[#1A1715]/40" />
-                <h2 className="font-serif text-xl text-[#1A1715]">Shipping Address</h2>
+              <div className="flex flex-wrap items-center justify-between mb-6 border-b border-[#1A1715]/10 pb-4 gap-4">
+                <div className="flex items-center gap-3">
+                  <Truck size={20} className="text-[#1A1715]/40" />
+                  <h2 className="font-serif text-xl text-[#1A1715]">Shipping Address</h2>
+                </div>
+                
+                {/* ✅ Use Current Location Button */}
+                <button
+                  type="button"
+                  onClick={handleGetLocation}
+                  disabled={fetchingLocation}
+                  className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-[#b33a3a] hover:text-[#1A1715] transition-colors bg-[#EBE4D8]/50 hover:bg-[#EBE4D8] px-4 py-2.5 rounded-full disabled:opacity-50"
+                >
+                  {fetchingLocation ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <MapPin size={14} />
+                  )}
+                  {fetchingLocation ? 'Locating...' : 'Use my location'}
+                </button>
               </div>
               
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
