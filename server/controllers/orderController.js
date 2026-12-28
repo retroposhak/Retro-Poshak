@@ -6,6 +6,7 @@ import { createOrder, confirmOrder } from '../services/orderService.js';
 import { restoreStock } from '../services/stockService.js';
 import { PAYMENT_METHOD, ORDER_STATUS } from '../utils/constants.js';
 import { sendOrderConfirmationEmail } from '../services/emailService.js'; // <-- Added
+import { trackByAWB } from '../config/shiprocket.js';
 
 // POST /api/orders
 // body: { shippingAddress, paymentMethod, couponCode? }
@@ -126,6 +127,17 @@ export const cancelOrder = asyncHandler(async (req, res) => {
 export const trackOrder = asyncHandler(async (req, res) => {
   const order = await Order.findOne({ orderId: req.params.orderId });
   if (!order) throw ApiError.notFound('Order not found');
+
+   let shiprocketTracking = null;
+  if (order.awbCode) {
+    try {
+      const trackingData = await trackByAWB(order.awbCode);
+      shiprocketTracking = trackingData.tracking_data || trackingData;
+    } catch (e) {
+      console.warn('[shiprocket] Tracking fetch failed:', e.message);
+    }
+  }
+
   // Return a redacted view — no address, no email, no phone
   res.json({
     success: true,
@@ -143,6 +155,9 @@ export const trackOrder = asyncHandler(async (req, res) => {
       statusHistory: order.statusHistory,
       createdAt: order.createdAt,
       trackingNumber: order.trackingNumber,
+      awbCode: order.awbCode,           // NEW
+      courierName: order.courierName,   // NEW
+      shiprocketTracking,
     },
   });
 });

@@ -9,6 +9,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { ORDER_STATUS, COLOR_HEX } from '../utils/constants.js';
 import { uploadToCloudinary } from '../middleware/upload.js';
 import { restoreStock } from '../services/stockService.js';
+import { syncOrderToShiprocket } from '../services/shiprocketService.js';
 
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 
@@ -367,4 +368,23 @@ export const updateCoupon = asyncHandler(async (req, res) => {
 export const deleteCoupon = asyncHandler(async (req, res) => {
   await Coupon.findByIdAndDelete(req.params.id);
   res.json({ success: true });
+});
+
+export const syncOrderShiprocket = asyncHandler(async (req, res) => {
+  const order = await Order.findById(req.params.id);
+  if (!order) throw ApiError.notFound('Order not found');
+
+  if (order.awbCode) {
+    return res.json({ success: true, message: 'Already synced', awbCode: order.awbCode });
+  }
+
+  await syncOrderToShiprocket(order);
+
+  const updated = await Order.findById(req.params.id);
+  res.json({
+    success: true,
+    awbCode: updated.awbCode,
+    courierName: updated.courierName,
+    shipmentId: updated.shipmentId,
+  });
 });

@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   MapPin, ChevronDown, ChevronUp, Search, Phone, Mail,
   Truck, Package, CheckCircle2, XCircle, Clock, CreditCard,
-  IndianRupee, Hash, CalendarDays, Copy, Check
+  IndianRupee, Hash, CalendarDays, Copy, Check, RefreshCw
 } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { formatINR } from '../../utils/formatCurrency';
@@ -28,6 +28,7 @@ export default function AdminOrders() {
   const [expanded, setExpanded] = useState(null);
   const [query, setQuery] = useState('');
   const [copied, setCopied] = useState(null);
+  const [syncing, setSyncing] = useState(null);
 
   const load = async (page = 1, s = status) => {
     setLoading(true);
@@ -53,6 +54,24 @@ export default function AdminOrders() {
     }
   };
 
+  // NEW — manual Shiprocket sync
+  const syncShiprocket = async (id) => {
+    setSyncing(id);
+    try {
+      const res = await adminService.orders.syncShiprocket(id);
+      if (res.awbCode) {
+        toast.success(`AWB ${res.awbCode} assigned`);
+      } else {
+        toast.success('Sent to Shiprocket — AWB pending');
+      }
+      load(data.pagination.page, status);
+    } catch (err) {
+      toast.error(err?.message || 'Sync failed');
+    } finally {
+      setSyncing(null);
+    }
+  };
+
   const toggleExpand = (id) => setExpanded((prev) => (prev === id ? null : id));
 
   const copyToClipboard = async (text, key) => {
@@ -63,7 +82,6 @@ export default function AdminOrders() {
     } catch { /* ignore */ }
   };
 
-  // Client-side search filter (orderId, customer name/email, city, pincode)
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return data.orders;
@@ -72,11 +90,11 @@ export default function AdminOrders() {
       return [
         o.orderId, o.user?.name, o.user?.email, addr.fullName,
         addr.city, addr.pincode, addr.state, addr.phone,
+        o.awbCode, o.trackingNumber,
       ].some((v) => String(v || '').toLowerCase().includes(q));
     });
   }, [data.orders, query]);
 
-  // Counts per status for the summary chips
   const counts = useMemo(() => {
     const c = { all: data.orders.length };
     STATUSES.forEach((s) => { c[s] = data.orders.filter((o) => o.status === s).length; });
@@ -101,7 +119,7 @@ export default function AdminOrders() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search order, customer, city..."
+              placeholder="Search order, AWB, customer, city..."
               className="pl-11 pr-4 h-12 w-64 rounded-full bg-[#FCFAF5] border border-[#1A1715]/10 text-sm outline-none focus:border-[#1A1715] transition-colors shadow-sm"
             />
           </div>
@@ -166,7 +184,6 @@ export default function AdminOrders() {
                 >
                   {/* Top row */}
                   <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-[1.1fr_1fr_1.1fr_auto] gap-5 items-start">
-                    {/* Order ID + date */}
                     <div>
                       <div className="flex items-center gap-2">
                         <div className="h-10 w-10 rounded-2xl bg-[#1A1715] text-[#F7F3EC] flex items-center justify-center shrink-0">
@@ -191,7 +208,6 @@ export default function AdminOrders() {
                       </div>
                     </div>
 
-                    {/* Customer */}
                     <div>
                       <p className="text-[10px] font-bold uppercase tracking-widest text-[#1A1715]/40 mb-1.5">Customer</p>
                       <p className="font-medium text-[#1A1715] truncate">{o.user?.name || addr.fullName || 'Guest'}</p>
@@ -207,7 +223,6 @@ export default function AdminOrders() {
                       )}
                     </div>
 
-                    {/* Delivery address card */}
                     <div>
                       <p className="text-[10px] font-bold uppercase tracking-widest text-[#1A1715]/40 mb-1.5 flex items-center gap-1">
                         <MapPin size={11} className="text-[#b33a3a]" /> Deliver To
@@ -234,7 +249,6 @@ export default function AdminOrders() {
                       )}
                     </div>
 
-                    {/* Amount + payment */}
                     <div className="text-right">
                       <p className="text-[10px] font-bold uppercase tracking-widest text-[#1A1715]/40 mb-1.5">Total</p>
                       <p className="font-serif text-2xl text-[#1A1715] flex items-center justify-end gap-1">
@@ -251,15 +265,40 @@ export default function AdminOrders() {
                     </div>
                   </div>
 
-                  {/* Timeline + controls row */}
+                  {/* Timeline + controls */}
                   <div className="px-5 sm:px-6 pb-5 sm:pb-6 flex flex-wrap items-center gap-4 justify-between border-t border-[#1A1715]/5 pt-4">
-                    {/* Timeline */}
                     <div className="flex-1 min-w-[280px]">
                       <Timeline status={o.status} />
                     </div>
 
-                    {/* Status selector + tracking */}
                     <div className="flex items-center gap-3 flex-wrap">
+                      {/* Shiprocket AWB badge */}
+                      {o.awbCode ? (
+                        <div className="inline-flex items-center gap-2 px-3 py-2 rounded-full bg-emerald-50 ring-1 ring-inset ring-emerald-400/30">
+                          <Truck size={13} className="text-emerald-600" />
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                            {o.courierName || 'Shiprocket'}
+                          </span>
+                          <button
+                            onClick={() => copyToClipboard(o.awbCode, `${o._id}-awb`)}
+                            className="text-[11px] font-mono font-bold text-emerald-800 hover:text-[#1A1715] transition-colors inline-flex items-center gap-1"
+                            title="Copy AWB"
+                          >
+                            {o.awbCode}
+                            {copied === `${o._id}-awb` ? <Check size={11} /> : <Copy size={10} className="opacity-40" />}
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => syncShiprocket(o._id)}
+                          disabled={syncing === o._id || o.status === 'cancelled'}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#1A1715] text-[#F7F3EC] hover:bg-[#b33a3a] transition-colors disabled:opacity-40"
+                        >
+                          <RefreshCw size={11} className={syncing === o._id ? 'animate-spin' : ''} />
+                          {syncing === o._id ? 'Syncing…' : 'Sync Shiprocket'}
+                        </button>
+                      )}
+
                       <div className={`inline-flex items-center gap-2 px-3 py-2 rounded-full ring-1 ring-inset ${meta.ring} ${meta.bg}`}>
                         <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
                         <select
@@ -272,6 +311,7 @@ export default function AdminOrders() {
                           ))}
                         </select>
                       </div>
+
                       <TrackingInput
                         value={o.trackingNumber}
                         onSave={(v) =>

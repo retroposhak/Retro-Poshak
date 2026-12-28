@@ -7,6 +7,7 @@ import { computeTotals } from './pricingService.js';
 import { reserveStock } from './stockService.js';
 import { generateOrderId } from '../utils/generateOrderId.js';
 import { ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHOD } from '../utils/constants.js';
+import { syncOrderToShiprocket } from './shiprocketService.js';
 
 /**
  * Builds a normalised order draft from the user's cart.
@@ -132,6 +133,10 @@ export async function confirmOrder(order, { razorpayPaymentId = '', razorpaySign
       status: PAYMENT_STATUS.PAID,
     });
   }
+
+  syncOrderToShiprocket(order).catch((err) => {
+    console.error('[shiprocket] Async sync error:', err.message);
+  });
 
   return order;
 }

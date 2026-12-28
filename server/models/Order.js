@@ -1,13 +1,17 @@
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 import {
   ORDER_STATUS,
   PAYMENT_METHOD,
   PAYMENT_STATUS,
-} from '../utils/constants.js';
+} from "../utils/constants.js";
 
 const orderItemSchema = new mongoose.Schema(
   {
-    product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+    product: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+      required: true,
+    },
     name: { type: String, required: true },
     image: { type: String, required: true },
     size: { type: String, required: true },
@@ -16,7 +20,7 @@ const orderItemSchema = new mongoose.Schema(
     unitPrice: { type: Number, required: true, min: 0 },
     lineTotal: { type: Number, required: true, min: 0 },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const addressSnapshotSchema = new mongoose.Schema(
@@ -29,13 +33,18 @@ const addressSnapshotSchema = new mongoose.Schema(
     state: String,
     pincode: String,
   },
-  { _id: false }
+  { _id: false },
 );
 
 const orderSchema = new mongoose.Schema(
   {
     orderId: { type: String, required: true, unique: true, index: true },
-    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
 
     items: { type: [orderItemSchema], required: true },
 
@@ -45,7 +54,7 @@ const orderSchema = new mongoose.Schema(
     discount: { type: Number, default: 0, min: 0 },
     total: { type: Number, required: true, min: 0 },
 
-    couponCode: { type: String, default: '' },
+    couponCode: { type: String, default: "" },
 
     paymentMethod: {
       type: String,
@@ -57,8 +66,8 @@ const orderSchema = new mongoose.Schema(
       enum: Object.values(PAYMENT_STATUS),
       default: PAYMENT_STATUS.PENDING,
     },
-    razorpayOrderId: { type: String, default: '' },
-    razorpayPaymentId: { type: String, default: '' },
+    razorpayOrderId: { type: String, default: "" },
+    razorpayPaymentId: { type: String, default: "" },
 
     shippingAddress: { type: addressSnapshotSchema, required: true },
 
@@ -73,14 +82,18 @@ const orderSchema = new mongoose.Schema(
       {
         status: { type: String, enum: Object.values(ORDER_STATUS) },
         at: { type: Date, default: Date.now },
-        note: { type: String, default: '' },
+        note: { type: String, default: "" },
       },
     ],
 
-    trackingNumber: { type: String, default: '' },
-    notes: { type: String, default: '' },
+    trackingNumber: { type: String, default: "" },
+    shipmentId: { type: String, default: "" },
+    awbCode: { type: String, default: "" },
+    courierName: { type: String, default: "" },
+    shiprocketOrderId: { type: String, default: "" },
+    notes: { type: String, default: "" },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 orderSchema.index({ createdAt: -1 });
@@ -101,9 +114,11 @@ orderSchema.methods.toPublicJSON = function () {
     shippingAddress: this.shippingAddress,
     statusHistory: this.statusHistory,
     trackingNumber: this.trackingNumber,
+    awbCode: this.awbCode,       
+    courierName: this.courierName,
     createdAt: this.createdAt,
     updatedAt: this.updatedAt,
   };
 };
 
-export const Order = mongoose.model('Order', orderSchema);
+export const Order = mongoose.model("Order", orderSchema);

@@ -39,4 +39,6 @@ router.post('/coupons', admin.createCoupon);
 router.patch('/coupons/:id', admin.updateCoupon);
 router.delete('/coupons/:id', admin.deleteCoupon);
 
+router.post('/orders/:id/sync-shiprocket', admin.syncOrderShiprocket);
+
 export default router;
