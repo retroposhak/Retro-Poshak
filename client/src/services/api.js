@@ -3,19 +3,18 @@ import axios from 'axios';
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   withCredentials: true,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  headers: { 'Content-Type': 'application/json' },
 });
 
 // ── Auto-refresh on 401 ─────────────────────────
 let isRefreshing = false;
 let pendingQueue = [];
+let expiredDispatched = false;
 
-function flushQueue(error, resolved) {
+function flushQueue(error) {
   pendingQueue.forEach(({ resolve, reject }) => {
     if (error) reject(error);
-    else resolve(resolved);
+    else resolve();
   });
   pendingQueue = [];
 }
@@ -27,22 +26,33 @@ api.interceptors.response.use(
     const status = error.response?.status;
     const url = original.url || '';
 
-    const isRefreshRequest = url.includes('/auth/refresh');
-    const isAuthRequest = url.includes('/auth/login') || url.includes('/auth/register');
-    const isMeRequest = url.includes('/auth/me');
+    const isRefresh = url.includes('/auth/refresh');
+    const isAuth = url.includes('/auth/login') || url.includes('/auth/register');
+    const isMe = url.includes('/auth/me');
+    const isSession = url.includes('/auth/session');
+    const isLogout = url.includes('/auth/logout');
 
-    // Only log unexpected errors (silence guest 401 on /auth/me)
-    if (!(isMeRequest && status === 401)) {
-      console.error(`API Error [${status}] on ${url}:`, error.response?.data || error.message);
+    // Silence known-benign 401s (session is public but kept defensive)
+    const silence =
+      (isSession && status === 401) ||
+      (isMe && status === 401) ||
+      (isRefresh && status === 401) ||
+      (isAuth && status === 401);
+
+    if (!silence && status !== 401) {
+      console.warn(`API ${status} on ${url}:`, error.response?.data?.message || error.message);
     }
 
+    // Never auto-refresh the public / session / logout routes
     if (
       status === 401 &&
       original &&
       !original._retry &&
-      !isRefreshRequest &&
-      !isAuthRequest &&
-      !isMeRequest
+      !isRefresh &&
+      !isAuth &&
+      !isMe &&
+      !isSession &&
+      !isLogout
     ) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
@@ -55,11 +65,15 @@ api.interceptors.response.use(
 
       try {
         await api.post('/auth/refresh');
-        flushQueue(null, true);
+        flushQueue(null);
         return api(original);
       } catch (refreshErr) {
-        flushQueue(refreshErr, null);
-        window.dispatchEvent(new CustomEvent('auth:expired'));
+        flushQueue(refreshErr);
+        if (!expiredDispatched) {
+          expiredDispatched = true;
+          window.dispatchEvent(new CustomEvent('auth:expired'));
+          setTimeout(() => { expiredDispatched = false; }, 2000);
+        }
         return Promise.reject(refreshErr);
       } finally {
         isRefreshing = false;

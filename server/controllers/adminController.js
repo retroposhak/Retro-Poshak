@@ -27,6 +27,37 @@ function assertValidId(id) {
   }
 }
 
+/**
+ * Finds a slug that is guaranteed unique.
+ * If baseSlug is taken (excluding excludeId), appends -2, -3, ...
+ */
+async function uniqueSlug(baseSlug, excludeId = null) {
+  let candidate = baseSlug || 'product';
+  let n = 1;
+  // eslint-disable-next-line no-constant-condition
+  while (true) {
+    const filter = { slug: candidate };
+    if (excludeId) filter._id = { $ne: excludeId };
+    const exists = await Product.exists(filter);
+    if (!exists) return candidate;
+    n += 1;
+    candidate = `${baseSlug}-${n}`;
+  }
+}
+
+/**
+ * NEW — trims incoming details, drops rows with empty label or value.
+ */
+function cleanDetails(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .map((d) => ({
+      label: String(d?.label || '').trim(),
+      value: String(d?.value || '').trim(),
+    }))
+    .filter((d) => d.label && d.value);
+}
+
 const DEFAULT_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 
 function buildVariants({ slug, colours, sizes, defaultStock, variantStocks }) {
@@ -111,12 +142,14 @@ export const createProduct = asyncHandler(async (req, res) => {
   const body = req.body;
   if (!body.name || !body.price) throw ApiError.badRequest('Name and price are required');
 
-  const slug = body.slug?.trim() || slugify(body.name);
-  const existing = await Product.findOne({ slug });
-  if (existing) throw ApiError.conflict('A product with that name/slug already exists');
+  const trimmedName = body.name.trim();
+  const baseSlug = body.slug?.trim() || slugify(trimmedName);
+
+  // Allow duplicate names — auto-suffix the slug if base is taken
+  const finalSlug = await uniqueSlug(baseSlug);
 
   const { variants, colours, sizes } = buildVariants({
-    slug,
+    slug: finalSlug,
     colours: body.colors,
     sizes: body.sizes,
     defaultStock: body.defaultStock,
@@ -124,11 +157,11 @@ export const createProduct = asyncHandler(async (req, res) => {
   });
 
   const product = await Product.create({
-    name: body.name.trim(),
-    slug,
+    name: trimmedName,
+    slug: finalSlug,
     subtitle: body.subtitle || '',
     description: body.description || '',
-    garmentType: body.garmentType || 'T-Shirt', // NEW
+    garmentType: body.garmentType || 'T-Shirt',
     price: Number(body.price),
     compareAt: Number(body.compareAt || 0),
     images: body.images || [],
@@ -141,6 +174,7 @@ export const createProduct = asyncHandler(async (req, res) => {
     sizes,
     variants,
     categories: body.categories || [],
+    details: cleanDetails(body.details),        // NEW
     isFeatured: !!body.isFeatured,
     isActive: body.isActive !== false,
   });
@@ -156,24 +190,33 @@ export const updateProduct = asyncHandler(async (req, res) => {
   const b = req.body;
 
   if (b.name && b.name.trim() !== product.name) {
-    const newSlug = slugify(b.name);
-    if (newSlug !== product.slug) {
-      const clash = await Product.findOne({ slug: newSlug, _id: { $ne: product._id } });
-      if (clash) throw ApiError.conflict('Another product already uses that name');
-      product.slug = newSlug;
+    const trimmed = b.name.trim();
+    const baseSlug = slugify(trimmed);
+
+    if (baseSlug !== product.slug) {
+      const taken = await Product.exists({
+        slug: baseSlug,
+        _id: { $ne: product._id },
+      });
+      product.slug = taken ? await uniqueSlug(baseSlug, product._id) : baseSlug;
     }
-    product.name = b.name.trim();
+    product.name = trimmed;
   }
 
   if (b.subtitle !== undefined) product.subtitle = b.subtitle;
   if (b.description !== undefined) product.description = b.description;
-  if (b.garmentType !== undefined) product.garmentType = b.garmentType; // NEW
+  if (b.garmentType !== undefined) product.garmentType = b.garmentType;
   if (b.price !== undefined) product.price = Number(b.price);
   if (b.compareAt !== undefined) product.compareAt = Number(b.compareAt);
 
   if (b.categories !== undefined) product.categories = b.categories;
   if (b.isFeatured !== undefined) product.isFeatured = !!b.isFeatured;
   if (b.isActive !== undefined) product.isActive = !!b.isActive;
+
+  // NEW — accept details update
+  if (b.details !== undefined) {
+    product.details = cleanDetails(b.details);
+  }
 
   if (b.images !== undefined) {
     product.images = b.images;

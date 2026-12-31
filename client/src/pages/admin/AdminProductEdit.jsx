@@ -5,7 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft, UploadCloud, X, Image as ImageIcon, Sparkles,
   Eye, EyeOff, IndianRupee, Package, Layers, Check,
-  AlertTriangle, Plus, Tag, Palette, Ruler, FolderHeart
+  AlertTriangle, Plus, Tag, Palette, Ruler, FolderHeart,
+  ListPlus, GripVertical, Trash2
 } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { formatINR } from '../../utils/formatCurrency';
@@ -19,7 +20,14 @@ const ALL_COLORS = [
 ];
 const ALL_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 
-// ✅ Resolves Cloudinary URLs vs local paths
+// Default rows for brand-new products
+const DEFAULT_DETAILS = [
+  { label: 'Fabric', value: 'Premium Heavyweight Cotton Blend' },
+  { label: 'Fit', value: 'Oversized, Drop Shoulder' },
+  { label: 'Care', value: 'Machine wash cold, inside out. Do not iron directly on the print.' },
+  { label: 'Country of Origin', value: 'India' },
+];
+
 const resolveImage = (src) => {
   if (!src) return null;
   if (src.startsWith('http://') || src.startsWith('https://')) return src;
@@ -49,6 +57,7 @@ export default function AdminProductEdit() {
     colors: [],
     sizes: ['S', 'M', 'L', 'XL', 'XXL'],
     categories: [],
+    details: DEFAULT_DETAILS,
     isFeatured: false,
     isActive: true,
     defaultStock: 8,
@@ -76,6 +85,7 @@ export default function AdminProductEdit() {
             colors: p.colors || [],
             sizes: p.sizes || ALL_SIZES,
             categories: p.categories || [],
+            details: Array.isArray(p.details) && p.details.length ? p.details : DEFAULT_DETAILS,
             isFeatured: !!p.isFeatured,
             isActive: p.isActive !== false,
             defaultStock: 8,
@@ -106,6 +116,29 @@ export default function AdminProductEdit() {
         ? f.categories.filter((x) => x !== slug)
         : [...f.categories, slug],
     }));
+
+  // ── Detail row helpers ─────────────────────────────────────
+  const updateDetail = (idx, key, value) =>
+    setForm((f) => {
+      const next = [...f.details];
+      next[idx] = { ...next[idx], [key]: value };
+      return { ...f, details: next };
+    });
+
+  const addDetail = () =>
+    setForm((f) => ({ ...f, details: [...f.details, { label: '', value: '' }] }));
+
+  const removeDetail = (idx) =>
+    setForm((f) => ({ ...f, details: f.details.filter((_, i) => i !== idx) }));
+
+  const moveDetail = (idx, dir) =>
+    setForm((f) => {
+      const next = [...f.details];
+      const swap = idx + dir;
+      if (swap < 0 || swap >= next.length) return f;
+      [next[idx], next[swap]] = [next[swap], next[idx]];
+      return { ...f, details: next };
+    });
 
   const handleUpload = async (e) => {
     const files = Array.from(e.target.files || []);
@@ -138,6 +171,13 @@ export default function AdminProductEdit() {
 
     setSaving(true);
     try {
+      const cleanDetails = form.details
+        .map((d) => ({
+          label: String(d.label || '').trim(),
+          value: String(d.value || '').trim(),
+        }))
+        .filter((d) => d.label && d.value);
+
       const payload = {
         name: form.name.trim(),
         subtitle: form.subtitle,
@@ -149,6 +189,7 @@ export default function AdminProductEdit() {
         colors: form.colors,
         sizes: form.sizes,
         categories: form.categories,
+        details: cleanDetails,
         isFeatured: form.isFeatured,
         isActive: form.isActive,
         defaultStock: Number(form.defaultStock || 0),
@@ -170,7 +211,6 @@ export default function AdminProductEdit() {
     }
   };
 
-  // Derived stock & discount insights
   const insights = useMemo(() => {
     const hasCompare = Number(form.compareAt) > Number(form.price) && Number(form.price) > 0;
     const discountPct = hasCompare
@@ -255,17 +295,24 @@ export default function AdminProductEdit() {
       </div>
 
       <form id="product-edit-form" onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8 items-start">
-        {/* ── LEFT COLUMN: Form Sections ── */}
+        {/* ── LEFT COLUMN ── */}
         <div className="space-y-6">
           {/* 1. Basic Details */}
           <Section title="Basic Details" icon={Tag} subtitle="Name, garment type, pricing & story">
-            <Input
-              label="Product Name *"
-              placeholder="e.g. Oversized Retro Graphic Tee"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              required
-            />
+            <div>
+              <Input
+                label="Product Name *"
+                placeholder="e.g. Oversized Retro Graphic Tee"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                required
+              />
+              {!isNew && (
+                <p className="mt-1.5 text-[10px] text-[#1A1715]/40 italic">
+                  Same name as another colour variant? That's fine — each variant keeps its own unique URL automatically.
+                </p>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
@@ -555,7 +602,98 @@ export default function AdminProductEdit() {
             )
           )}
 
-          {/* 5. Collections & Visibility */}
+          {/* 5. Product Details — admin editable spec rows */}
+          <Section
+            title="Product Details"
+            icon={ListPlus}
+            subtitle="Specs shown on the storefront's 'Product Details' block — Fabric, Fit, Care, Origin..."
+          >
+            <div className="space-y-3">
+              {form.details.length === 0 && (
+                <p className="text-xs text-[#1A1715]/45 italic">
+                  No detail rows yet. Add rows like "Fabric → 240 GSM cotton" — they'll render under Product Details on the storefront.
+                </p>
+              )}
+
+              <AnimatePresence initial={false}>
+                {form.details.map((d, idx) => (
+                  <motion.div
+                    key={idx}
+                    layout
+                    initial={{ opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="grid grid-cols-[24px_140px_1fr_72px] gap-2 items-center"
+                  >
+                    <div className="flex items-center justify-center text-[#1A1715]/25">
+                      <GripVertical size={15} />
+                    </div>
+
+                    <input
+                      type="text"
+                      placeholder="Label (e.g. Fabric)"
+                      value={d.label}
+                      onChange={(e) => updateDetail(idx, 'label', e.target.value)}
+                      className="bg-[#F7F3EC] border border-[#1A1715]/15 rounded-xl px-3 py-2 text-sm font-medium text-[#1A1715] outline-none focus:border-[#1A1715] focus:bg-white transition-colors placeholder:text-[#1A1715]/35"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Value (e.g. Premium Heavyweight Cotton Blend)"
+                      value={d.value}
+                      onChange={(e) => updateDetail(idx, 'value', e.target.value)}
+                      className="bg-[#F7F3EC] border border-[#1A1715]/15 rounded-xl px-3 py-2 text-sm font-medium text-[#1A1715] outline-none focus:border-[#1A1715] focus:bg-white transition-colors placeholder:text-[#1A1715]/35"
+                    />
+
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => moveDetail(idx, -1)}
+                        disabled={idx === 0}
+                        title="Move up"
+                        className="h-8 w-8 rounded-lg text-[#1A1715]/50 hover:bg-[#EBE4D8] hover:text-[#1A1715] disabled:opacity-25 disabled:cursor-not-allowed transition-colors flex items-center justify-center text-base leading-none"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveDetail(idx, 1)}
+                        disabled={idx === form.details.length - 1}
+                        title="Move down"
+                        className="h-8 w-8 rounded-lg text-[#1A1715]/50 hover:bg-[#EBE4D8] hover:text-[#1A1715] disabled:opacity-25 disabled:cursor-not-allowed transition-colors flex items-center justify-center text-base leading-none"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeDetail(idx)}
+                        title="Delete row"
+                        className="h-8 w-8 rounded-lg text-[#b33a3a] hover:bg-[#b33a3a]/10 transition-colors flex items-center justify-center"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={addDetail}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1A1715] text-[#F7F3EC] text-[10px] font-bold uppercase tracking-wider hover:bg-[#b33a3a] transition-colors"
+                >
+                  <Plus size={13} /> Add Detail Row
+                </button>
+              </div>
+
+              <p className="text-[10px] text-[#1A1715]/40 pt-2">
+                Rows with an empty label or value are dropped when you save. Order is preserved.
+              </p>
+            </div>
+          </Section>
+
+          {/* 6. Collections & Visibility */}
           <Section
             title="Collections & Visibility"
             icon={FolderHeart}
@@ -653,7 +791,7 @@ export default function AdminProductEdit() {
           </Section>
         </div>
 
-        {/* ── RIGHT COLUMN: Sticky Live Storefront Preview ── */}
+        {/* ── RIGHT COLUMN ── */}
         <div className="sticky top-10 space-y-5 hidden lg:block">
           <div className="bg-[#FCFAF5] border border-[#1A1715]/10 rounded-3xl p-5 shadow-sm">
             <div className="flex items-center justify-between mb-4">
@@ -665,7 +803,6 @@ export default function AdminProductEdit() {
               </span>
             </div>
 
-            {/* Preview Card */}
             <div className="rounded-2xl overflow-hidden border border-[#1A1715]/10 bg-[#F7F3EC]">
               <div className="relative aspect-[4/5] bg-[#EBE4D8] overflow-hidden">
                 {form.images[activeImageIdx] || form.images[0] ? (
@@ -684,7 +821,6 @@ export default function AdminProductEdit() {
                   </div>
                 )}
 
-                {/* Top badges */}
                 <div className="absolute top-3 left-3 flex flex-col gap-1.5">
                   {form.isFeatured && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#1A1715] text-[#F7F3EC] text-[9px] font-bold uppercase tracking-wider shadow-md">
@@ -735,16 +871,15 @@ export default function AdminProductEdit() {
               </div>
             </div>
 
-            {/* Quick summary tiles */}
             <div className="grid grid-cols-2 gap-2.5 mt-4">
               <div className="p-3 rounded-xl bg-[#F7F3EC] border border-[#1A1715]/5">
                 <p className="text-[9px] font-bold uppercase tracking-widest text-[#1A1715]/40">Total Stock</p>
                 <p className="font-serif text-lg text-[#1A1715] mt-0.5">{insights.totalStock} units</p>
               </div>
               <div className="p-3 rounded-xl bg-[#F7F3EC] border border-[#1A1715]/5">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-[#1A1715]/40">Variants</p>
+                <p className="text-[9px] font-bold uppercase tracking-widest text-[#1A1715]/40">Detail Rows</p>
                 <p className="font-serif text-lg text-[#1A1715] mt-0.5">
-                  {Math.max(1, (form.colors.length || 1) * (form.sizes.length || 1))}
+                  {form.details.filter((d) => d.label.trim() && d.value.trim()).length}
                 </p>
               </div>
             </div>

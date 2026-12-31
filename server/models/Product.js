@@ -11,14 +11,23 @@ const variantSchema = new mongoose.Schema(
   { _id: true }
 );
 
+// NEW — structured, admin-editable "Product Details" rows
+const detailSchema = new mongoose.Schema(
+  {
+    label: { type: String, required: true, trim: true },
+    value: { type: String, required: true, trim: true },
+  },
+  { _id: false }
+);
+
 const productSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
     subtitle: { type: String, default: '' },
     description: { type: String, default: '' },
-    
-    // NEW: Helps with sorting (Hoodies on top) and related products
+
+    // Helps with sorting (Hoodies on top) and related products
     garmentType: { type: String, enum: ['Hoodie', 'T-Shirt'], default: 'T-Shirt' },
 
     price: { type: Number, required: true, min: 0 },
@@ -38,6 +47,9 @@ const productSchema = new mongoose.Schema(
       default: [],
     },
     tags: { type: [String], default: [] },
+
+    // NEW — admin-controlled spec rows rendered on Product Detail Page
+    details: { type: [detailSchema], default: [] },
 
     rating: { type: Number, default: 0, min: 0, max: 5 },
     reviewCount: { type: Number, default: 0, min: 0 },

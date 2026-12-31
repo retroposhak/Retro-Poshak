@@ -118,6 +118,10 @@ function serializeProduct(p) {
       p.colorHex instanceof Map ? Object.fromEntries(p.colorHex) : p.colorHex,
     sizes: p.sizes,
     categories: p.categories,
+
+    // NEW — structured admin-editable details
+    details: Array.isArray(p.details) ? p.details : [],
+
     rating: p.rating,
     reviewCount: p.reviewCount,
     variants: p.variants.map((v) => ({

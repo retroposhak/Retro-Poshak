@@ -17,36 +17,43 @@ const OUR_STORY_HERO_MOBILE  = '/assets/images/our-story-mobile.png';
 
 export default function OurStoryPage() {
   return (
-    <main className="bg-[#1A1715] min-h-screen font-sans selection:bg-[#b33a3a] selection:text-[#F7F3EC]">
+    <main className="bg-[#1A1715] min-h-screen font-sans selection:bg-[#b33a3a] selection:text-[#F7F3EC] relative overflow-hidden">
       
       {/* Global Grain Overlay */}
-      <div className="pointer-events-none fixed inset-0 z-[100] opacity-[0.04] mix-blend-overlay" 
+      <div className="pointer-events-none fixed inset-0 z-[100] opacity-[0.05] mix-blend-overlay" 
            style={{ backgroundImage: 'url("https://www.transparenttextures.com/patterns/rice-paper-3.png")' }} />
 
       {/* ═══════════ MAIN CINEMATIC SECTION ═══════════ */}
-      <section className="relative w-full min-h-screen flex items-center justify-center lg:justify-start overflow-hidden py-20">
+      <section className="relative w-full min-h-screen flex items-center justify-center lg:justify-start overflow-hidden py-24 lg:py-20">
         
         {/* FULL BACKGROUND IMAGE */}
         <motion.div
-          initial={{ opacity: 0, scale: 1.05 }}
+          initial={{ opacity: 0, scale: 1.08 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1.5, ease: 'easeOut' }}
+          transition={{ duration: 1.6, ease: 'easeOut' }}
           className="absolute inset-0 w-full h-full z-0"
         >
-          {/* Deepened overlay to make the paper card pop */}
-          <div className="absolute inset-0 bg-[#1A1715]/50 z-10 mix-blend-multiply" />
+          {/* Rich multi-layer gradient vignette for depth */}
+          <div className="absolute inset-0 bg-gradient-to-br from-[#1A1715]/75 via-[#1A1715]/40 to-[#1A1715]/85 z-10 mix-blend-multiply" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#1A1715] via-transparent to-[#1A1715]/60 z-10" />
           
           <picture>
             <source media="(max-width: 1023px)" srcSet={OUR_STORY_HERO_MOBILE} />
             <img
               src={OUR_STORY_HERO_DESKTOP}
               alt="Retro Poshak — nostalgia-inspired Indian street memories"
-              className="w-full h-full object-cover object-center"
+              className="w-full h-full object-cover object-center scale-105"
               loading="eager"
               fetchPriority="high"
             />
           </picture>
         </motion.div>
+
+        {/* Ambient warm glows & spinning rings */}
+        <div className="pointer-events-none absolute top-20 left-10 w-[450px] h-[450px] rounded-full bg-[#C8A97E]/15 blur-3xl z-10" />
+        <div className="pointer-events-none absolute bottom-10 right-10 w-[400px] h-[400px] rounded-full bg-[#b33a3a]/15 blur-3xl z-10" />
+        <div className="pointer-events-none absolute top-28 right-16 w-44 h-44 rounded-full border border-[#C8A97E]/20 animate-[spin_40s_linear_infinite] z-10 hidden lg:block" />
+        <div className="pointer-events-none absolute bottom-28 left-16 w-28 h-28 rounded-full border border-[#C8A97E]/15 z-10 hidden lg:block" />
 
         {/* FLOATING SCRAPBOOK CARD CONTAINER */}
         <div className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row items-center">
@@ -56,20 +63,32 @@ export default function OurStoryPage() {
             initial={{ opacity: 0, rotate: -5, y: 50 }}
             animate={{ opacity: 1, rotate: -2, y: 0 }}
             transition={{ duration: 1, type: "spring", bounce: 0.4 }}
-            className="relative w-full lg:w-[60%] xl:w-[50%] bg-[#FCFAF5] p-8 sm:p-12 lg:p-16 xl:p-20 shadow-[0_30px_60px_rgba(0,0,0,0.5)]"
+            whileHover={{ rotate: -1, scale: 1.01 }}
+            className="relative w-full lg:w-[60%] xl:w-[52%] bg-[#FCFAF5] p-8 sm:p-12 lg:p-16 xl:p-20 shadow-[0_35px_70px_rgba(0,0,0,0.65)]"
             style={{
               backgroundImage: 'url("https://www.transparenttextures.com/patterns/cream-paper.png")',
-              clipPath: 'polygon(0 0, 100% 1%, 98% 100%, 1% 99%)', // Slight irregular cut
+              clipPath: 'polygon(0 0, 100% 1%, 98% 100%, 1% 99%)',
             }}
           >
+            {/* Inner warm paper edge border */}
+            <div className="pointer-events-none absolute inset-3 border border-[#1A1715]/5" />
+
             {/* Masking Tape - Top Left */}
-            <div className="absolute -top-4 -left-6 w-40 h-10 bg-[#C8A97E]/60 backdrop-blur-sm -rotate-12 shadow-md mix-blend-multiply z-30" />
+            <div className="absolute -top-4 -left-6 w-44 h-11 bg-[#C8A97E]/65 backdrop-blur-sm -rotate-12 shadow-md mix-blend-multiply z-30 flex items-center justify-center">
+              <div className="w-full h-px bg-white/30" />
+            </div>
             
             {/* Masking Tape - Bottom Right */}
-            <div className="absolute -bottom-4 -right-6 w-40 h-10 bg-[#E8DCC4]/80 backdrop-blur-sm rotate-12 shadow-md mix-blend-multiply z-30" />
+            <div className="absolute -bottom-4 -right-6 w-44 h-11 bg-[#E8DCC4]/80 backdrop-blur-sm rotate-12 shadow-md mix-blend-multiply z-30 flex items-center justify-center">
+              <div className="w-full h-px bg-white/40" />
+            </div>
 
-            <motion.div initial="hidden" animate="visible" variants={staggerContainer}>
-              <motion.span variants={fadeUp} className="text-[11px] font-bold tracking-[0.4em] uppercase text-[#b33a3a] block mb-6">
+            {/* Decorative corner fold hint */}
+            <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-[#1A1715]/10 to-transparent pointer-events-none" />
+
+            <motion.div initial="hidden" animate="visible" variants={staggerContainer} className="relative z-10">
+              <motion.span variants={fadeUp} className="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.4em] uppercase text-[#b33a3a] block mb-6">
+                <span className="h-px w-8 bg-[#b33a3a]/50 inline-block" />
                 Our Story
               </motion.span>
 
@@ -77,10 +96,14 @@ export default function OurStoryPage() {
                 More Than<br />Just Tees.
               </motion.h1>
 
-              <motion.div variants={fadeUp} className="mb-10">
+              <motion.div variants={fadeUp} className="mb-10 relative inline-block">
                 <p className="font-script text-5xl sm:text-6xl text-[#b33a3a] rotate-[-3deg] drop-shadow-sm">
                   It's a feeling.
                 </p>
+                {/* Hand-drawn style underline swoosh */}
+                <svg className="absolute -bottom-3 left-0 w-full h-3 text-[#b33a3a]/50" viewBox="0 0 200 12" fill="none" preserveAspectRatio="none">
+                  <path d="M2 8C50 2 150 2 198 8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+                </svg>
               </motion.div>
 
               <motion.div variants={fadeUp} className="space-y-6 text-[#1A1715]/80 leading-relaxed text-[15px] sm:text-base font-sans">
@@ -97,18 +120,22 @@ export default function OurStoryPage() {
                   Indian life — then translate them into premium oversized tees you
                   can wear today. No shortcuts, no borrowed ideas; just real nostalgia.
                 </p>
-                <p className="font-medium text-[#1A1715] italic font-serif text-lg border-l-2 border-[#b33a3a] pl-5 py-1">
+                <p className="font-medium text-[#1A1715] italic font-serif text-lg border-l-2 border-[#b33a3a] pl-5 py-1 bg-[#EBE4D8]/40 rounded-r-lg">
                   Retro Poshak is for everyone who carries a piece of that childhood forward — the kids we were and the adults we are now.
                 </p>
               </motion.div>
 
-              <motion.div variants={fadeUp} className="mt-12 flex items-center gap-6">
-                <Link to="/shop" className="inline-flex items-center justify-center gap-3 bg-[#1A1715] text-[#F7F3EC] px-10 py-4 text-xs font-bold tracking-[0.2em] uppercase hover:bg-[#b33a3a] transition-all duration-300 group shadow-xl">
-                  Shop the Collection
-                  <ArrowRight size={16} className="group-hover:translate-x-1.5 transition-transform" />
+              <motion.div variants={fadeUp} className="mt-12 flex flex-wrap items-center gap-6">
+                <Link
+                  to="/shop"
+                  className="group relative inline-flex items-center justify-center gap-3 bg-[#1A1715] text-[#F7F3EC] px-10 py-4 text-xs font-bold tracking-[0.2em] uppercase hover:bg-[#b33a3a] transition-all duration-300 group shadow-xl overflow-hidden rounded-full"
+                >
+                  <span className="relative z-10">Shop the Collection</span>
+                  <ArrowRight size={16} className="relative z-10 group-hover:translate-x-1.5 transition-transform" />
+                  <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
                 </Link>
                 
-                <div className="font-script text-3xl text-[#1A1715]/40 rotate-[-5deg]">
+                <div className="font-script text-3xl text-[#1A1715]/40 rotate-[-5deg] select-none">
                   Est. 2026
                 </div>
               </motion.div>
@@ -117,15 +144,21 @@ export default function OurStoryPage() {
 
           {/* Floating Cursive Note (Attached to the right side) */}
           <motion.div
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.8, duration: 0.8 }}
-            className="hidden lg:block absolute right-8 xl:right-24 top-1/2 -translate-y-1/2 bg-[#FCFAF5] p-8 shadow-2xl max-w-[260px] border border-[#1A1715]/10 rotate-3 z-30"
+            initial={{ opacity: 0, x: 50, rotate: 6 }}
+            animate={{ opacity: 1, x: 0, rotate: 3 }}
+            transition={{ delay: 0.6, duration: 0.8, type: "spring" }}
+            whileHover={{ y: -6, rotate: 1, scale: 1.03 }}
+            className="hidden lg:block absolute right-8 xl:right-20 top-1/2 -translate-y-1/2 bg-[#FCFAF5] p-8 shadow-[0_25px_50px_rgba(0,0,0,0.55)] max-w-[260px] border border-[#1A1715]/10 z-30"
             style={{
               backgroundImage: 'url("https://www.transparenttextures.com/patterns/cream-paper.png")',
+              clipPath: 'polygon(1% 0, 99% 2%, 100% 98%, 0 100%)',
             }}
           >
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-24 h-8 bg-[#C8A97E]/60 mix-blend-multiply rotate-[-2deg] shadow-sm" />
+            {/* Pinned washi tape */}
+            <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-28 h-8 bg-[#C8A97E]/65 mix-blend-multiply rotate-[-2deg] shadow-sm" />
+            {/* Decorative gold pin */}
+            <div className="absolute top-3 right-4 h-3 w-3 rounded-full bg-[#b33a3a]/80 shadow-inner" />
+            
             <p className="font-script text-4xl text-[#1A1715] leading-tight text-center">
               Same<br />streets.<br />Different<br />generations.<br />
               <em className="text-[#b33a3a] not-italic mt-2 block text-3xl">Same feelings.</em>
@@ -136,11 +169,22 @@ export default function OurStoryPage() {
       </section>
 
       {/* ═══════════ VALUES STRIP ═══════════ */}
-      <section className="relative bg-[#EBE4D8] py-20 md:py-28 border-t border-[#1A1715]/10 z-20">
+      <section
+        className="relative py-20 md:py-28 border-t border-[#1A1715]/10 z-20 overflow-hidden"
+        style={{
+          background:
+            'radial-gradient(900px 500px at 50% 0%, rgba(200,169,126,0.18), transparent 65%), ' +
+            'linear-gradient(180deg, #EFE5D3 0%, #E5D9C5 100%)',
+        }}
+      >
+        {/* Subtle paper texture + ambient corner glows */}
         <div
           className="absolute inset-0 pointer-events-none opacity-30 mix-blend-multiply"
           style={{ backgroundImage: 'url("https://www.transparenttextures.com/patterns/cream-paper.png")' }}
         />
+        <div className="pointer-events-none absolute -top-20 left-1/4 w-[360px] h-[360px] rounded-full bg-[#C8A97E]/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 right-1/4 w-[320px] h-[320px] rounded-full bg-[#b33a3a]/[0.06] blur-3xl" />
+
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <motion.div
             initial="hidden"
@@ -204,10 +248,12 @@ export default function OurStoryPage() {
                 className="group flex flex-col items-center text-center px-4 md:px-6 cursor-default"
               >
                 <motion.div
-                  whileHover={{ y: -5, scale: 1.05 }}
-                  className="h-20 w-20 mb-6 flex items-center justify-center bg-[#F7F3EC] rounded-full shadow-sm group-hover:shadow-lg transition-all duration-300 border border-[#1A1715]/5"
+                  whileHover={{ y: -6, scale: 1.06 }}
+                  className="relative h-20 w-20 mb-6 flex items-center justify-center bg-[#F7F3EC] rounded-full shadow-md group-hover:shadow-xl transition-all duration-300 border border-[#1A1715]/5"
                 >
-                  {v.icon}
+                  {/* Inner gold ring */}
+                  <div className="absolute inset-1.5 rounded-full border border-[#C8A97E]/30" />
+                  <div className="relative z-10">{v.icon}</div>
                 </motion.div>
                 <h4 className="text-[12px] font-cond font-bold tracking-[0.15em] uppercase text-[#1A1715] mb-3 group-hover:text-[#b33a3a] transition-colors">
                   {v.title}

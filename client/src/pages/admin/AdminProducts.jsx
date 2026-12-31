@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus, Pencil, Trash2, Search, Image as ImageIcon,
   Package, AlertTriangle, CheckCircle2, EyeOff,
-  IndianRupee, Layers, Sparkles, SlidersHorizontal
+  IndianRupee, Layers, Sparkles, SlidersHorizontal, Copy
 } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { formatINR } from '../../utils/formatCurrency';
@@ -60,7 +60,35 @@ export default function AdminProducts() {
     }
   };
 
-  // Quick client-side filter while typing
+  const duplicate = async (product) => {
+    try {
+      const payload = {
+        name: `${product.name} (Copy)`,
+        subtitle: product.subtitle || '',
+        description: product.description || '',
+        garmentType: product.garmentType || 'T-Shirt',
+        price: product.price,
+        compareAt: product.compareAt || 0,
+        images: product.images || [],
+        colors: product.colors || [],
+        sizes: product.sizes || [],
+        categories: product.categories || [],
+        isFeatured: false,
+        isActive: false,
+        defaultStock: 0,
+        variantStocks: (product.variants || []).reduce((acc, v) => {
+          acc[`${v.colour}|${v.size}`] = v.stock;
+          return acc;
+        }, {}),
+      };
+      await adminService.products.create(payload);
+      toast.success('Product duplicated — edit the copy to customise');
+      load(data.pagination.page);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to duplicate');
+    }
+  };
+
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
     if (!term) return data.items;
@@ -70,7 +98,6 @@ export default function AdminProducts() {
     );
   }, [data.items, q]);
 
-  // Catalog health summary
   const summary = useMemo(() => {
     const total = data.items.length;
     let inStock = 0, low = 0, out = 0, active = 0;
@@ -169,6 +196,7 @@ export default function AdminProducts() {
                 product={p}
                 index={idx}
                 onDelete={() => remove(p._id, p.name)}
+                onDuplicate={() => duplicate(p)}
               />
             ))}
           </AnimatePresence>
@@ -213,7 +241,7 @@ function SummaryCard({ icon: Icon, label, value, tone = 'ink' }) {
   );
 }
 
-function ProductCard({ product: p, index, onDelete }) {
+function ProductCard({ product: p, index, onDelete, onDuplicate }) {
   const stock = p.variants?.reduce((s, v) => s + v.stock, 0) || 0;
   const meta = stockMeta(stock);
   const MetaIcon = meta.icon;
@@ -250,7 +278,6 @@ function ProductCard({ product: p, index, onDelete }) {
           <ImageIcon size={40} />
         </div>
 
-        {/* Featured / hidden badges */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5">
           {p.isFeatured && (
             <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[#1A1715] text-[#F7F3EC] text-[9px] font-bold uppercase tracking-wider shadow-md">
@@ -264,21 +291,27 @@ function ProductCard({ product: p, index, onDelete }) {
           )}
         </div>
 
-        {/* Discount badge */}
         {discountPct > 0 && (
           <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#2c7a4a] text-white text-[10px] font-bold shadow-md">
             −{discountPct}%
           </span>
         )}
 
-        {/* Hover overlay actions */}
-        <div className="absolute inset-x-0 bottom-0 p-3 flex items-center justify-between opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300 bg-gradient-to-t from-[#1A1715]/70 to-transparent">
+        {/* Desktop hover actions */}
+        <div className="absolute inset-x-0 bottom-0 p-3 hidden sm:flex items-center justify-between opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300 bg-gradient-to-t from-[#1A1715]/70 to-transparent">
           <Link
             to={`/admin/products/${p._id}`}
             className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-white text-[#1A1715] text-[10px] font-bold uppercase tracking-wider hover:bg-[#1A1715] hover:text-white transition-colors"
           >
             <Pencil size={12} /> Edit
           </Link>
+          <button
+            onClick={(e) => { e.preventDefault(); onDuplicate(); }}
+            className="ml-2 h-9 w-9 rounded-full bg-white/90 text-[#1A1715] flex items-center justify-center hover:bg-[#C8A97E] hover:text-white transition-colors shrink-0"
+            title="Duplicate product"
+          >
+            <Copy size={13} />
+          </button>
           <button
             onClick={onDelete}
             className="ml-2 h-9 w-9 rounded-full bg-white/90 text-[#b33a3a] flex items-center justify-center hover:bg-[#b33a3a] hover:text-white transition-colors shrink-0"
@@ -325,6 +358,30 @@ function ProductCard({ product: p, index, onDelete }) {
           }`}>
             {p.isActive ? 'Active' : 'Hidden'}
           </span>
+        </div>
+
+        {/* Mobile action row — always visible on small screens */}
+        <div className="sm:hidden mt-3 pt-3 border-t border-[#1A1715]/5 flex gap-2">
+          <Link
+            to={`/admin/products/${p._id}`}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[#1A1715] text-[#F7F3EC] text-[10px] font-bold uppercase tracking-wider"
+          >
+            <Pencil size={12} /> Edit
+          </Link>
+          <button
+            onClick={(e) => { e.preventDefault(); onDuplicate(); }}
+            className="h-9 w-9 rounded-full bg-[#C8A97E]/20 text-[#8f6c2e] flex items-center justify-center"
+            title="Duplicate"
+          >
+            <Copy size={13} />
+          </button>
+          <button
+            onClick={onDelete}
+            className="h-9 w-9 rounded-full bg-rose-50 text-[#b33a3a] flex items-center justify-center"
+            title="Delete"
+          >
+            <Trash2 size={14} />
+          </button>
         </div>
       </div>
     </motion.div>

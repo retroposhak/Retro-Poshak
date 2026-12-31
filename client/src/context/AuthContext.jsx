@@ -13,7 +13,7 @@ export function AuthProvider({ children }) {
 
   const refreshUser = useCallback(async () => {
     try {
-      const me = await authService.me();
+      const me = await authService.session();
       setUser(me);
       return me;
     } catch {
@@ -22,17 +22,12 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  // Bootstrap session once on mount — /auth/session never 401s
   useEffect(() => {
-    // Skip /auth/me check on login/signup pages to avoid expected 401 in console
-    if (PUBLIC_AUTH_ROUTES.includes(location.pathname)) {
-      setLoading(false);
-      return;
-    }
-
     let alive = true;
     (async () => {
       try {
-        const me = await authService.me();
+        const me = await authService.session();
         if (alive) setUser(me);
       } catch {
         if (alive) setUser(null);
@@ -40,12 +35,16 @@ export function AuthProvider({ children }) {
         if (alive) setLoading(false);
       }
     })();
+    return () => { alive = false; };
+  }, []);
 
-    return () => {
-      alive = false;
-    };
+  // Re-verify when navigating from auth pages to protected routes
+  useEffect(() => {
+    if (!PUBLIC_AUTH_ROUTES.includes(location.pathname) && !user && !loading) {
+      authService.session().then((u) => u && setUser(u)).catch(() => {});
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Run once on app mount
+  }, [location.pathname]);
 
   useEffect(() => {
     const onExpired = () => setUser(null);
