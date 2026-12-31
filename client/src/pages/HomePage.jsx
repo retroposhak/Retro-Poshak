@@ -539,7 +539,7 @@ export default function HomePage() {
                           alt="Community"
                           className="w-full h-full object-contain transition duration-700 group-hover:scale-105"
                           loading="eager"
-                          decoding="sync"
+                          decoding="async"
                           onError={(e) => {
                             e.currentTarget.onerror = null;
                             e.currentTarget.src = FALLBACK_IMG;
@@ -601,6 +601,17 @@ function ProductMockCard({ variants, product, isPriority = false }) {
 
   const wishlisted = isWishlisted(product.id);
 
+  // ⚡ Memoize the resolved URLs per product — avoids React re-runs
+  // re-issuing network requests on every parent re-render.
+  const primaryImg = useMemo(
+    () => getImageUrl(product.images?.[0] || product.heroImage),
+    [product.images, product.heroImage]
+  );
+  const hoverImg = useMemo(
+    () => (product.images?.[1] ? getImageUrl(product.images[1]) : primaryImg),
+    [product.images, primaryImg]
+  );
+
   const handleWishlist = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -624,9 +635,6 @@ function ProductMockCard({ variants, product, isPriority = false }) {
     }
   };
 
-  const primaryImg = getImageUrl(product.images?.[0] || product.heroImage);
-  const hoverImg = product.images?.[1] ? getImageUrl(product.images[1]) : primaryImg;
-
   return (
     <motion.div variants={variants}>
       <Link
@@ -645,9 +653,12 @@ function ProductMockCard({ variants, product, isPriority = false }) {
             src={hovered ? hoverImg : primaryImg}
             alt={product.name}
             className="w-full h-full object-contain drop-shadow-xl relative z-[1]"
-            loading="eager"
-            decoding="sync"
-            fetchPriority={isPriority ? 'high' : 'auto'}
+            // ⚡ The key fix: only the first 4 cards load eagerly.
+            // Everything else loads lazily so mobile browsers aren't
+            // choked by 13 concurrent high-priority image requests.
+            loading={isPriority ? 'eager' : 'lazy'}
+            decoding="async"
+            fetchPriority={isPriority ? 'high' : 'low'}
             onError={(e) => {
               e.currentTarget.onerror = null;
               e.currentTarget.src = FALLBACK_IMG;

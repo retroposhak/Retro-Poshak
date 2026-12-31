@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus, Pencil, Trash2, Search, Image as ImageIcon,
   Package, AlertTriangle, CheckCircle2, EyeOff,
-  IndianRupee, Layers, Sparkles, SlidersHorizontal, Copy
+  IndianRupee, Layers, Sparkles, SlidersHorizontal, Copy, X
 } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { formatINR } from '../../utils/formatCurrency';
@@ -28,6 +28,13 @@ const TONE = {
   amber:   'bg-amber-50 text-amber-700 ring-amber-400/20',
   emerald: 'bg-emerald-50 text-emerald-700 ring-emerald-400/20',
   ink:     'bg-[#1A1715]/5 text-[#1A1715]/70 ring-[#1A1715]/10',
+};
+
+const TONE_BARS = {
+  rose:    'bg-rose-500',
+  amber:   'bg-amber-400',
+  emerald: 'bg-emerald-500',
+  ink:     'bg-[#1A1715]',
 };
 
 export default function AdminProducts() {
@@ -106,54 +113,120 @@ export default function AdminProducts() {
       if (stock === 0) out++; else if (stock < 10) low++; else inStock++;
       if (p.isActive) active++;
     });
-    return { total, inStock, low, out, active };
+    return {
+      total, inStock, low, out, active,
+      pctIn: total ? Math.round((inStock / total) * 100) : 0,
+      pctLow: total ? Math.round((low / total) * 100) : 0,
+      pctOut: total ? Math.round((out / total) * 100) : 0,
+    };
   }, [data.items]);
 
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="pb-24">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="pb-24 space-y-8"
+    >
       {/* ── Header ── */}
-      <div className="flex items-end justify-between gap-4 flex-wrap mb-8">
+      <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="font-serif text-4xl lg:text-5xl text-[#1A1715] tracking-wide">
-            Products<span className="text-[#b33a3a]">.</span>
-          </h1>
-          <p className="text-sm text-[#1A1715]/50 mt-2">
-            {data.pagination.total} items in catalog · manage your collection
+          <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#b33a3a] mb-2.5 flex items-center gap-2">
+            <span className="h-px w-6 bg-[#b33a3a]/50" />
+            Catalog · Management
+          </p>
+          <div className="flex items-center gap-4 flex-wrap">
+            <h1 className="font-serif text-4xl lg:text-5xl text-[#1A1715] tracking-wide leading-none">
+              Products<span className="text-[#b33a3a]">.</span>
+            </h1>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1A1715] text-[#F7F3EC] text-[11px] font-bold tracking-wider shadow-md">
+              <Sparkles size={11} className="text-[#C8A97E]" />
+              {data.pagination.total} Items
+            </span>
+          </div>
+          <p className="text-sm text-[#1A1715]/55 mt-3">
+            Manage your collection — edit, duplicate, or publish with a click.
           </p>
         </div>
+
         <Link
           to="/admin/products/new"
-          className="btn-primary flex items-center gap-2 group px-6 py-3 rounded-full shadow-lg shadow-[#1A1715]/10"
+          className="group relative inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#1A1715] text-[#F7F3EC] text-xs font-bold uppercase tracking-[0.15em] shadow-lg shadow-[#1A1715]/15 overflow-hidden hover:bg-[#b33a3a] transition-colors"
         >
-          <Plus size={16} className="transition-transform group-hover:rotate-90" />
-          <span>New Product</span>
+          <Plus size={16} className="relative z-10 transition-transform group-hover:rotate-90" />
+          <span className="relative z-10">New Product</span>
+          <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
         </Link>
       </div>
 
       {/* ── Health summary strip ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <SummaryCard icon={Layers} label="Total Items" value={summary.total} tone="ink" />
-        <SummaryCard icon={CheckCircle2} label="Healthy Stock" value={summary.inStock} tone="emerald" />
-        <SummaryCard icon={AlertTriangle} label="Low Stock" value={summary.low} tone="amber" />
-        <SummaryCard icon={EyeOff} label="Out of Stock" value={summary.out} tone="rose" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <SummaryCard
+          icon={Layers}
+          label="Total Items"
+          value={summary.total}
+          tone="ink"
+          caption="in catalog"
+          pct={100}
+        />
+        <SummaryCard
+          icon={CheckCircle2}
+          label="Healthy Stock"
+          value={summary.inStock}
+          tone="emerald"
+          caption={`${summary.pctIn}% healthy`}
+          pct={summary.pctIn}
+        />
+        <SummaryCard
+          icon={AlertTriangle}
+          label="Low Stock"
+          value={summary.low}
+          tone="amber"
+          caption={summary.low ? 'needs restock' : 'all good'}
+          pct={summary.pctLow}
+        />
+        <SummaryCard
+          icon={EyeOff}
+          label="Out of Stock"
+          value={summary.out}
+          tone="rose"
+          caption={summary.out ? 'urgent' : 'none'}
+          pct={summary.pctOut}
+        />
       </div>
 
       {/* ── Search bar ── */}
       <form
         onSubmit={(e) => { e.preventDefault(); load(1); }}
-        className="mb-8 flex gap-3 max-w-xl"
+        className="flex gap-3 max-w-2xl"
       >
         <div className="relative flex-1 group">
-          <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#1A1715]/40 group-focus-within:text-[#1A1715] transition-colors" />
+          <Search
+            size={16}
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-[#1A1715]/40 group-focus-within:text-[#1A1715] transition-colors"
+          />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search by name, category, garment type..."
-            className="w-full pl-11 pr-4 h-12 rounded-full bg-[#FCFAF5] border border-[#1A1715]/10 text-sm outline-none focus:border-[#1A1715] transition-colors shadow-sm placeholder:text-[#1A1715]/40"
+            className="w-full pl-11 pr-10 h-12 rounded-full bg-[#FCFAF5] border border-[#1A1715]/10 text-sm outline-none focus:border-[#1A1715] transition-all shadow-sm focus:shadow-md placeholder:text-[#1A1715]/40"
           />
+          {q && (
+            <button
+              type="button"
+              onClick={() => { setQ(''); }}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full bg-[#EBE4D8] text-[#1A1715]/60 hover:bg-[#1A1715] hover:text-[#F7F3EC] transition-colors flex items-center justify-center"
+            >
+              <X size={12} />
+            </button>
+          )}
         </div>
-        <button className="btn-ghost rounded-full px-6 whitespace-nowrap shadow-sm border border-[#1A1715]/10">
-          <SlidersHorizontal size={14} className="inline mr-1.5" /> Search
+        <button
+          type="submit"
+          className="inline-flex items-center gap-2 px-6 h-12 rounded-full bg-[#1A1715] text-[#F7F3EC] text-xs font-bold uppercase tracking-[0.15em] shadow-md hover:bg-[#b33a3a] transition-colors whitespace-nowrap"
+        >
+          <SlidersHorizontal size={14} /> Search
         </button>
       </form>
 
@@ -161,31 +234,48 @@ export default function AdminProducts() {
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-            <div key={i} className="rounded-3xl bg-[#FCFAF5] border border-[#1A1715]/5 animate-pulse">
-              <div className="aspect-[4/5] bg-[#EBE4D8] rounded-t-3xl" />
+            <div key={i} className="rounded-[2rem] bg-[#FCFAF5] border border-[#1A1715]/5 animate-pulse">
+              <div className="aspect-[4/5] bg-[#EBE4D8] rounded-t-[2rem]" />
               <div className="p-5 space-y-3">
                 <div className="h-4 w-3/4 bg-[#EBE4D8] rounded" />
                 <div className="h-3 w-1/2 bg-[#EBE4D8] rounded" />
+                <div className="h-8 w-1/3 bg-[#EBE4D8] rounded-full" />
               </div>
             </div>
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-24 bg-[#FCFAF5] rounded-3xl border border-[#1A1715]/10">
-          <div className="h-20 w-20 mx-auto rounded-full bg-[#EBE4D8] flex items-center justify-center text-[#1A1715]/30 mb-5">
-            <Package size={32} />
+        <div className="relative text-center py-24 bg-[#FCFAF5] rounded-[2rem] border border-dashed border-[#1A1715]/20 overflow-hidden">
+          <div className="pointer-events-none absolute -inset-8 bg-gradient-to-br from-[#C8A97E]/10 to-transparent rounded-[40px] blur-2xl" />
+          <div className="relative">
+            <div className="h-20 w-20 mx-auto rounded-full bg-[#EBE4D8] flex items-center justify-center text-[#1A1715]/30 mb-5 ring-4 ring-[#EBE4D8]/60">
+              <Package size={32} />
+            </div>
+            <p className="font-serif text-2xl text-[#1A1715]">
+              {q ? 'No matches found' : 'Your catalog is empty'}
+            </p>
+            <p className="text-sm text-[#1A1715]/50 mt-2 max-w-sm mx-auto">
+              {q ? 'Try a different search term or clear filters.' : 'Add your first product to get started.'}
+            </p>
+            <div className="mt-6 flex items-center justify-center gap-3">
+              {q && (
+                <button
+                  onClick={() => setQ('')}
+                  className="px-5 py-2.5 rounded-full text-[11px] font-bold uppercase tracking-wider text-[#1A1715]/60 hover:text-[#1A1715] hover:bg-[#EBE4D8] border border-[#1A1715]/10 transition-colors"
+                >
+                  Clear search
+                </button>
+              )}
+              {!q && (
+                <Link
+                  to="/admin/products/new"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#1A1715] text-[#F7F3EC] text-xs font-bold uppercase tracking-wider shadow-md hover:bg-[#b33a3a] transition-colors"
+                >
+                  <Plus size={15} /> Add Product
+                </Link>
+              )}
+            </div>
           </div>
-          <p className="font-serif text-2xl text-[#1A1715]">
-            {q ? 'No matches found' : 'Your catalog is empty'}
-          </p>
-          <p className="text-sm text-[#1A1715]/50 mt-2">
-            {q ? 'Try a different search term.' : 'Add your first product to get started.'}
-          </p>
-          {!q && (
-            <Link to="/admin/products/new" className="btn-primary inline-flex items-center gap-2 mt-6 px-6 py-3 rounded-full">
-              <Plus size={16} /> Add Product
-            </Link>
-          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
@@ -205,20 +295,23 @@ export default function AdminProducts() {
 
       {/* ── Pagination ── */}
       {data.pagination.pages > 1 && (
-        <div className="mt-10 flex justify-center gap-2">
-          {Array.from({ length: data.pagination.pages }).map((_, i) => (
-            <button
-              key={i}
-              onClick={() => load(i + 1)}
-              className={`h-10 min-w-[40px] rounded-full text-sm font-medium transition-all duration-300 ${
-                data.pagination.page === i + 1
-                  ? 'bg-[#1A1715] text-[#F7F3EC] shadow-md scale-105'
-                  : 'bg-[#FCFAF5] text-[#1A1715]/60 hover:bg-[#EBE4D8] border border-[#1A1715]/10'
-              }`}
-            >
-              {i + 1}
-            </button>
-          ))}
+        <div className="flex justify-center gap-2 pt-4">
+          {Array.from({ length: data.pagination.pages }).map((_, i) => {
+            const active = data.pagination.page === i + 1;
+            return (
+              <button
+                key={i}
+                onClick={() => load(i + 1)}
+                className={`h-11 min-w-[44px] rounded-full text-xs font-cond uppercase tracking-wider transition-all duration-300 ${
+                  active
+                    ? 'bg-[#1A1715] text-[#C8A97E] shadow-lg ring-4 ring-[#C8A97E]/20 scale-110'
+                    : 'bg-[#FCFAF5] text-[#1A1715]/60 border border-[#1A1715]/10 hover:bg-[#EBE4D8] hover:text-[#1A1715] hover:-translate-y-0.5'
+                }`}
+              >
+                {i + 1}
+              </button>
+            );
+          })}
         </div>
       )}
     </motion.div>
@@ -227,17 +320,33 @@ export default function AdminProducts() {
 
 // ── Subcomponents ────────────────────────────────────────────────
 
-function SummaryCard({ icon: Icon, label, value, tone = 'ink' }) {
+function SummaryCard({ icon: Icon, label, value, tone = 'ink', caption, pct }) {
   return (
-    <div className="bg-[#FCFAF5] border border-[#1A1715]/10 rounded-2xl p-4 flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow">
-      <div className={`h-11 w-11 rounded-xl flex items-center justify-center ring-1 ring-inset ${TONE[tone]}`}>
+    <motion.div
+      whileHover={{ y: -4 }}
+      className="relative bg-[#FCFAF5] border border-[#1A1715]/10 rounded-2xl p-4 flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow overflow-hidden"
+    >
+      {pct !== undefined && (
+        <div className="absolute bottom-0 left-0 w-full h-[3px] bg-[#EBE4D8]/70">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${pct}%` }}
+            transition={{ duration: 1, ease: 'easeOut' }}
+            className={`h-full ${TONE_BARS[tone]}`}
+          />
+        </div>
+      )}
+      <div className={`h-11 w-11 rounded-xl flex items-center justify-center ring-1 ring-inset shrink-0 ${TONE[tone]}`}>
         <Icon size={18} />
       </div>
-      <div>
-        <p className="text-2xl font-serif text-[#1A1715] leading-none">{value}</p>
+      <div className="min-w-0">
+        <p className="text-3xl font-serif text-[#1A1715] leading-none">{value}</p>
         <p className="text-[10px] font-bold uppercase tracking-widest text-[#1A1715]/40 mt-1.5">{label}</p>
+        {caption && (
+          <p className="text-[10px] text-[#1A1715]/35 mt-0.5 font-sans italic">{caption}</p>
+        )}
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -257,10 +366,10 @@ function ProductCard({ product: p, index, onDelete, onDuplicate }) {
       exit={{ opacity: 0, scale: 0.95 }}
       transition={{ delay: index * 0.03, duration: 0.4 }}
       whileHover={{ y: -6 }}
-      className="group bg-[#FCFAF5] border border-[#1A1715]/10 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-shadow flex flex-col"
+      className="group bg-[#FCFAF5] border border-[#1A1715]/10 rounded-[2rem] overflow-hidden shadow-sm hover:shadow-xl transition-shadow flex flex-col"
     >
       {/* Image area */}
-      <div className="relative aspect-[4/5] bg-[#EBE4D8] overflow-hidden">
+      <div className="relative aspect-[4/5] bg-gradient-to-br from-[#F5EFE4] to-[#E5D9C5] overflow-hidden">
         {hasImage ? (
           <img
             src={resolveImage(p.images[0])}
@@ -278,10 +387,24 @@ function ProductCard({ product: p, index, onDelete, onDuplicate }) {
           <ImageIcon size={40} />
         </div>
 
-        <div className="absolute top-3 left-3 flex flex-col gap-1.5">
+        {/* soft inner glow on hover */}
+        <div className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-[radial-gradient(circle_at_50%_30%,rgba(200,169,126,0.18),transparent_65%)]" />
+
+        {/* Category chip */}
+        <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-sm text-[9px] font-bold uppercase tracking-wider text-[#1A1715] shadow-sm">
+          {p.categories?.[0] || p.garmentType || 'Uncategorized'}
+        </span>
+
+        {/* Featured / hidden badges */}
+        <div className="absolute top-3 right-3 flex flex-col gap-1.5 items-end">
+          {discountPct > 0 && (
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#2c7a4a] text-white text-[10px] font-bold shadow-md">
+              −{discountPct}%
+            </span>
+          )}
           {p.isFeatured && (
             <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[#1A1715] text-[#F7F3EC] text-[9px] font-bold uppercase tracking-wider shadow-md">
-              <Sparkles size={10} /> Featured
+              <Sparkles size={10} className="text-[#C8A97E]" /> Featured
             </span>
           )}
           {!p.isActive && (
@@ -291,30 +414,24 @@ function ProductCard({ product: p, index, onDelete, onDuplicate }) {
           )}
         </div>
 
-        {discountPct > 0 && (
-          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#2c7a4a] text-white text-[10px] font-bold shadow-md">
-            −{discountPct}%
-          </span>
-        )}
-
         {/* Desktop hover actions */}
-        <div className="absolute inset-x-0 bottom-0 p-3 hidden sm:flex items-center justify-between opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300 bg-gradient-to-t from-[#1A1715]/70 to-transparent">
+        <div className="absolute inset-x-0 bottom-0 p-3 hidden sm:flex items-center justify-between opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300 bg-gradient-to-t from-[#1A1715]/80 via-[#1A1715]/30 to-transparent">
           <Link
             to={`/admin/products/${p._id}`}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-white text-[#1A1715] text-[10px] font-bold uppercase tracking-wider hover:bg-[#1A1715] hover:text-white transition-colors"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-full bg-white text-[#1A1715] text-[10px] font-bold uppercase tracking-wider hover:bg-[#1A1715] hover:text-white transition-colors"
           >
             <Pencil size={12} /> Edit
           </Link>
           <button
             onClick={(e) => { e.preventDefault(); onDuplicate(); }}
-            className="ml-2 h-9 w-9 rounded-full bg-white/90 text-[#1A1715] flex items-center justify-center hover:bg-[#C8A97E] hover:text-white transition-colors shrink-0"
+            className="ml-2 h-10 w-10 rounded-full bg-white/95 text-[#1A1715] flex items-center justify-center hover:bg-[#C8A97E] hover:text-white transition-colors shrink-0"
             title="Duplicate product"
           >
             <Copy size={13} />
           </button>
           <button
             onClick={onDelete}
-            className="ml-2 h-9 w-9 rounded-full bg-white/90 text-[#b33a3a] flex items-center justify-center hover:bg-[#b33a3a] hover:text-white transition-colors shrink-0"
+            className="ml-2 h-10 w-10 rounded-full bg-white/95 text-[#b33a3a] flex items-center justify-center hover:bg-[#b33a3a] hover:text-white transition-colors shrink-0"
             title="Delete"
           >
             <Trash2 size={14} />
@@ -324,7 +441,7 @@ function ProductCard({ product: p, index, onDelete, onDuplicate }) {
 
       {/* Details */}
       <div className="p-4 flex-1 flex flex-col">
-        <div className="flex items-start justify-between gap-2 mb-1.5">
+        <div className="flex items-start justify-between gap-2 mb-2">
           <p className="text-[10px] font-bold uppercase tracking-widest text-[#1A1715]/40 truncate">
             {p.categories?.[0] || p.garmentType || 'Uncategorized'}
           </p>
@@ -333,7 +450,7 @@ function ProductCard({ product: p, index, onDelete, onDuplicate }) {
           </span>
         </div>
 
-        <h3 className="font-serif text-lg text-[#1A1715] leading-tight line-clamp-2 mb-2">
+        <h3 className="font-serif text-lg text-[#1A1715] leading-tight line-clamp-2 mb-1.5 group-hover:text-[#b33a3a] transition-colors">
           {p.name}
         </h3>
 
@@ -343,41 +460,46 @@ function ProductCard({ product: p, index, onDelete, onDuplicate }) {
 
         <div className="mt-auto pt-3 border-t border-[#1A1715]/5 flex items-end justify-between">
           <div>
-            <p className="font-serif text-xl text-[#1A1715] flex items-center gap-0.5">
+            <p className="font-serif text-2xl text-[#1A1715] flex items-center gap-0.5 leading-none">
               <IndianRupee size={14} className="text-[#1A1715]/40" />
               {formatINR(p.price).replace('₹', '')}
             </p>
             {hasCompare && (
-              <p className="text-[10px] text-[#1A1715]/40 line-through mt-0.5">
+              <p className="text-[10px] text-[#1A1715]/40 line-through mt-1">
                 {formatINR(p.compareAt)}
               </p>
             )}
           </div>
-          <span className={`px-2 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider ${
-            p.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-          }`}>
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider ring-1 ring-inset ${
+              p.isActive
+                ? 'bg-emerald-50 text-emerald-700 ring-emerald-400/20'
+                : 'bg-rose-50 text-rose-700 ring-rose-400/20'
+            }`}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${p.isActive ? 'bg-emerald-500' : 'bg-rose-500'}`} />
             {p.isActive ? 'Active' : 'Hidden'}
           </span>
         </div>
 
         {/* Mobile action row — always visible on small screens */}
-        <div className="sm:hidden mt-3 pt-3 border-t border-[#1A1715]/5 flex gap-2">
+        <div className="sm:hidden mt-4 pt-3 border-t border-[#1A1715]/5 flex gap-2">
           <Link
             to={`/admin/products/${p._id}`}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[#1A1715] text-[#F7F3EC] text-[10px] font-bold uppercase tracking-wider"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-full bg-[#1A1715] text-[#F7F3EC] text-[10px] font-bold uppercase tracking-wider shadow-md hover:bg-[#b33a3a] transition-colors"
           >
             <Pencil size={12} /> Edit
           </Link>
           <button
             onClick={(e) => { e.preventDefault(); onDuplicate(); }}
-            className="h-9 w-9 rounded-full bg-[#C8A97E]/20 text-[#8f6c2e] flex items-center justify-center"
+            className="h-10 w-10 rounded-full bg-[#C8A97E]/20 text-[#8f6c2e] flex items-center justify-center hover:bg-[#C8A97E] hover:text-white transition-colors"
             title="Duplicate"
           >
-            <Copy size={13} />
+            <Copy size={14} />
           </button>
           <button
             onClick={onDelete}
-            className="h-9 w-9 rounded-full bg-rose-50 text-[#b33a3a] flex items-center justify-center"
+            className="h-10 w-10 rounded-full bg-rose-50 text-[#b33a3a] flex items-center justify-center hover:bg-[#b33a3a] hover:text-white transition-colors"
             title="Delete"
           >
             <Trash2 size={14} />

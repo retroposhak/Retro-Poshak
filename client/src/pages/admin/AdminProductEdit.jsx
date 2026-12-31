@@ -6,7 +6,7 @@ import {
   ArrowLeft, UploadCloud, X, Image as ImageIcon, Sparkles,
   Eye, EyeOff, IndianRupee, Package, Layers, Check,
   AlertTriangle, Plus, Tag, Palette, Ruler, FolderHeart,
-  ListPlus, GripVertical, Trash2
+  ListPlus, GripVertical, Trash2, ChevronUp, ChevronDown, Save
 } from 'lucide-react';
 import { adminService } from '../../services/adminService';
 import { formatINR } from '../../utils/formatCurrency';
@@ -20,7 +20,6 @@ const ALL_COLORS = [
 ];
 const ALL_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 
-// Default rows for brand-new products
 const DEFAULT_DETAILS = [
   { label: 'Fabric', value: 'Premium Heavyweight Cotton Blend' },
   { label: 'Fit', value: 'Oversized, Drop Shoulder' },
@@ -117,7 +116,6 @@ export default function AdminProductEdit() {
         : [...f.categories, slug],
     }));
 
-  // ── Detail row helpers ─────────────────────────────────────
   const updateDetail = (idx, key, value) =>
     setForm((f) => {
       const next = [...f.details];
@@ -230,20 +228,24 @@ export default function AdminProductEdit() {
       totalStock = Number(form.defaultStock || 0) * variants;
     }
 
-    return { discountPct, hasCompare, totalStock };
+    const validDetailRows = form.details.filter(
+      (d) => String(d.label || '').trim() && String(d.value || '').trim()
+    ).length;
+
+    return { discountPct, hasCompare, totalStock, validDetailRows };
   }, [form, isNew]);
 
   if (loading) {
     return (
       <div className="animate-pulse space-y-6 pb-20 max-w-6xl">
-        <div className="h-6 w-32 bg-[#EBE4D8] rounded-lg" />
-        <div className="h-12 w-64 bg-[#EBE4D8] rounded-xl" />
+        <div className="h-6 w-40 bg-[#EBE4D8] rounded-lg" />
+        <div className="h-12 w-72 bg-[#EBE4D8] rounded-xl" />
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8">
           <div className="space-y-6">
-            <div className="h-64 rounded-3xl bg-[#EBE4D8]" />
-            <div className="h-64 rounded-3xl bg-[#EBE4D8]" />
+            <div className="h-64 rounded-[2rem] bg-[#EBE4D8]" />
+            <div className="h-64 rounded-[2rem] bg-[#EBE4D8]" />
           </div>
-          <div className="h-96 rounded-3xl bg-[#EBE4D8]" />
+          <div className="h-96 rounded-[2rem] bg-[#EBE4D8]" />
         </div>
       </div>
     );
@@ -257,29 +259,44 @@ export default function AdminProductEdit() {
       className="max-w-6xl pb-24"
     >
       {/* ── Top Header ── */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-10">
         <div>
           <Link
             to="/admin/products"
-            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#1A1715]/50 hover:text-[#b33a3a] transition-colors mb-3"
+            className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.25em] text-[#1A1715]/50 hover:text-[#b33a3a] transition-colors mb-3 group"
           >
-            <ArrowLeft size={14} /> Back to products
+            <span className="h-6 w-6 rounded-full bg-[#EBE4D8] group-hover:bg-[#b33a3a]/15 flex items-center justify-center transition-colors">
+              <ArrowLeft size={11} className="group-hover:-translate-x-0.5 transition-transform" />
+            </span>
+            Back to products
           </Link>
-          <h1 className="font-serif text-4xl lg:text-5xl text-[#1A1715] tracking-wide">
-            {isNew ? 'New Product' : 'Edit Product'}
-            <span className="text-[#b33a3a]">.</span>
-          </h1>
-          <p className="text-sm text-[#1A1715]/50 mt-1.5">
+          <div className="flex items-center gap-4 flex-wrap">
+            <h1 className="font-serif text-4xl lg:text-5xl text-[#1A1715] tracking-wide leading-none">
+              {isNew ? 'New Product' : 'Edit Product'}
+              <span className="text-[#b33a3a]">.</span>
+            </h1>
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-sm ${
+                isNew
+                  ? 'bg-[#1A1715] text-[#F7F3EC]'
+                  : 'bg-[#C8A97E]/20 text-[#8f6c2e] ring-1 ring-inset ring-[#C8A97E]/40'
+              }`}
+            >
+              <Sparkles size={10} className={isNew ? 'text-[#C8A97E]' : ''} />
+              {isNew ? 'Draft' : 'Editing'}
+            </span>
+          </div>
+          <p className="text-sm text-[#1A1715]/55 mt-3 max-w-xl">
             {isNew
               ? 'Fill in the details below to add a new piece to your catalog.'
-              : `Editing "${form.name || 'Untitled'}" · update details and inventory.`}
+              : `Editing "${form.name || 'Untitled'}" — update details, pricing and inventory.`}
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <Link
             to="/admin/products"
-            className="px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider text-[#1A1715]/60 hover:text-[#1A1715] bg-[#FCFAF5] border border-[#1A1715]/10 transition-colors"
+            className="px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider text-[#1A1715]/60 hover:text-[#1A1715] bg-[#FCFAF5] border border-[#1A1715]/10 hover:border-[#1A1715]/30 transition-colors"
           >
             Cancel
           </Link>
@@ -287,9 +304,11 @@ export default function AdminProductEdit() {
             type="submit"
             form="product-edit-form"
             disabled={saving}
-            className="btn-primary px-7 py-2.5 rounded-full text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-[#1A1715]/10"
+            className="group relative inline-flex items-center gap-2 px-7 py-2.5 rounded-full bg-[#1A1715] text-[#F7F3EC] text-xs font-bold uppercase tracking-[0.15em] shadow-lg shadow-[#1A1715]/15 hover:bg-[#b33a3a] transition-colors overflow-hidden disabled:opacity-60"
           >
-            {saving ? 'Saving...' : isNew ? 'Create Product' : 'Save Changes'}
+            <Save size={14} className="relative z-10" />
+            <span className="relative z-10">{saving ? 'Saving…' : isNew ? 'Create Product' : 'Save Changes'}</span>
+            <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/25 to-transparent" />
           </button>
         </div>
       </div>
@@ -297,6 +316,7 @@ export default function AdminProductEdit() {
       <form id="product-edit-form" onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-8 items-start">
         {/* ── LEFT COLUMN ── */}
         <div className="space-y-6">
+
           {/* 1. Basic Details */}
           <Section title="Basic Details" icon={Tag} subtitle="Name, garment type, pricing & story">
             <div>
@@ -308,8 +328,9 @@ export default function AdminProductEdit() {
                 required
               />
               {!isNew && (
-                <p className="mt-1.5 text-[10px] text-[#1A1715]/40 italic">
-                  Same name as another colour variant? That's fine — each variant keeps its own unique URL automatically.
+                <p className="mt-1.5 text-[10px] text-[#1A1715]/45 italic flex items-center gap-1.5">
+                  <Sparkles size={10} className="text-[#C8A97E]" />
+                  Same name as another colour variant? That's fine — each variant keeps its own unique URL.
                 </p>
               )}
             </div>
@@ -327,7 +348,7 @@ export default function AdminProductEdit() {
                       onClick={() => setForm({ ...form, garmentType: type })}
                       className={`py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all ${
                         form.garmentType === type
-                          ? 'bg-[#1A1715] text-[#F7F3EC] border-[#1A1715] shadow-sm'
+                          ? 'bg-[#1A1715] text-[#F7F3EC] border-[#1A1715] shadow-md'
                           : 'bg-[#F7F3EC] text-[#1A1715]/60 border-[#1A1715]/10 hover:border-[#1A1715]/30'
                       }`}
                     >
@@ -353,28 +374,25 @@ export default function AdminProductEdit() {
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
-              <Input
-                label="Selling Price (₹) *"
-                type="number"
-                min="0"
+              <CurrencyInput
+                label="Selling Price *"
                 placeholder="999"
                 value={form.price}
                 onChange={(e) => setForm({ ...form, price: e.target.value })}
                 required
               />
-              <Input
-                label="Compare At (₹)"
-                type="number"
-                min="0"
-                placeholder="1499 (optional)"
+              <CurrencyInput
+                label="Compare At (optional)"
+                placeholder="1499"
                 value={form.compareAt}
                 onChange={(e) => setForm({ ...form, compareAt: e.target.value })}
               />
             </div>
 
             {insights.discountPct > 0 && (
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
-                <Sparkles size={12} /> Customers save {insights.discountPct}% ({formatINR(Number(form.compareAt) - Number(form.price))})
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold ring-1 ring-inset ring-emerald-400/20">
+                <Sparkles size={12} />
+                Customers save {insights.discountPct}% · {formatINR(Number(form.compareAt) - Number(form.price))}
               </div>
             )}
           </Section>
@@ -393,32 +411,31 @@ export default function AdminProductEdit() {
                     onClick={() => setActiveImageIdx(i)}
                     className={`relative group aspect-[4/5] rounded-2xl overflow-hidden border-2 cursor-pointer transition-all ${
                       activeImageIdx === i
-                        ? 'border-[#b33a3a] ring-2 ring-[#b33a3a]/20'
+                        ? 'border-[#b33a3a] ring-4 ring-[#b33a3a]/15 shadow-lg'
                         : 'border-[#1A1715]/10 hover:border-[#1A1715]/30'
                     } bg-[#EBE4D8]`}
                   >
                     <img
                       src={resolveImage(img)}
                       alt=""
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       onError={(e) => {
-                        e.target.src =
-                          'https://placehold.co/400x500/f4ede1/1a1715?text=Image+Missing';
+                        e.target.src = 'https://placehold.co/400x500/f4ede1/1a1715?text=Image+Missing';
                       }}
                     />
                     {i === 0 && (
-                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#1A1715]/85 text-[#F7F3EC] text-[9px] font-bold uppercase tracking-wider backdrop-blur-sm">
-                        Cover
+                      <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#1A1715] text-[#C8A97E] text-[9px] font-bold uppercase tracking-wider backdrop-blur-sm shadow-md">
+                        <Sparkles size={9} /> Cover
                       </span>
                     )}
-                    <div className="absolute inset-0 bg-[#1A1715]/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <div className="absolute inset-0 bg-[#1A1715]/55 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           removeImage(i);
                         }}
-                        className="h-9 w-9 rounded-full bg-white text-[#b33a3a] shadow-lg flex items-center justify-center hover:scale-110 transition-transform"
+                        className="h-10 w-10 rounded-full bg-white text-[#b33a3a] shadow-lg flex items-center justify-center hover:scale-110 transition-transform"
                         title="Remove image"
                       >
                         <X size={16} />
@@ -429,11 +446,14 @@ export default function AdminProductEdit() {
               </AnimatePresence>
 
               <label className="aspect-[4/5] flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#1A1715]/20 hover:border-[#b33a3a]/50 hover:bg-[#EBE4D8]/40 cursor-pointer transition-all text-[#1A1715]/50 hover:text-[#b33a3a] group">
-                <div className="h-10 w-10 rounded-full bg-[#EBE4D8] flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <UploadCloud size={20} className={uploading ? 'animate-bounce' : ''} />
+                <div className="h-12 w-12 rounded-full bg-[#EBE4D8] flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <UploadCloud size={22} className={uploading ? 'animate-bounce' : ''} />
                 </div>
                 <span className="text-[10px] font-bold uppercase tracking-widest">
-                  {uploading ? 'Uploading...' : 'Add Image'}
+                  {uploading ? 'Uploading…' : 'Add Image'}
+                </span>
+                <span className="text-[9px] text-[#1A1715]/40 normal-case tracking-normal font-sans">
+                  JPG, PNG or WebP
                 </span>
                 <input
                   type="file"
@@ -448,7 +468,7 @@ export default function AdminProductEdit() {
 
             <div className="pt-1">
               <Input
-                placeholder="...or paste direct image URL / path and press Enter"
+                placeholder="…or paste direct image URL / path and press Enter"
                 className="bg-[#F7F3EC]"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
@@ -478,8 +498,8 @@ export default function AdminProductEdit() {
                       onClick={() => toggleColor(c.name)}
                       className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-medium border transition-all ${
                         selected
-                          ? 'bg-[#1A1715] text-[#F7F3EC] border-[#1A1715] shadow-md'
-                          : 'bg-[#F7F3EC] text-[#1A1715]/70 border-[#1A1715]/10 hover:border-[#1A1715]/30'
+                          ? 'bg-[#1A1715] text-[#F7F3EC] border-[#1A1715] shadow-md scale-[1.03]'
+                          : 'bg-[#F7F3EC] text-[#1A1715]/70 border-[#1A1715]/10 hover:border-[#1A1715]/30 hover:bg-white'
                       }`}
                     >
                       <span
@@ -492,7 +512,7 @@ export default function AdminProductEdit() {
                   );
                 })}
               </div>
-              <p className="text-[11px] text-[#1A1715]/45 mt-2">
+              <p className="text-[11px] text-[#1A1715]/45 mt-2 italic">
                 Leave empty for a single default colour variant.
               </p>
             </Section>
@@ -509,7 +529,7 @@ export default function AdminProductEdit() {
                       className={`h-11 min-w-[54px] rounded-xl border text-xs font-bold uppercase tracking-wider transition-all ${
                         selected
                           ? 'bg-[#1A1715] text-[#F7F3EC] border-[#1A1715] shadow-md scale-105'
-                          : 'bg-[#F7F3EC] text-[#1A1715]/60 border-[#1A1715]/10 hover:border-[#1A1715]/30'
+                          : 'bg-[#F7F3EC] text-[#1A1715]/60 border-[#1A1715]/10 hover:border-[#1A1715]/30 hover:bg-white'
                       }`}
                     >
                       {s}
@@ -532,8 +552,10 @@ export default function AdminProductEdit() {
                   onChange={(e) => setForm({ ...form, defaultStock: Number(e.target.value) })}
                 />
               </div>
-              <p className="text-xs text-[#1A1715]/50">
-                This will create <strong>{insights.totalStock}</strong> total units across your selected colours and sizes.
+              <p className="text-xs text-[#1A1715]/55">
+                This will create <strong className="text-[#1A1715]">{insights.totalStock}</strong> total units across{' '}
+                <strong className="text-[#1A1715]">{(form.colors.length || 1) * (form.sizes.length || 1)}</strong>{' '}
+                variant combinations.
               </p>
             </Section>
           ) : (
@@ -556,10 +578,12 @@ export default function AdminProductEdit() {
                       </tr>
                     </thead>
                     <tbody>
-                      {(form.colors.length ? form.colors : ['Default']).map((c) => (
+                      {(form.colors.length ? form.colors : ['Default']).map((c, rowIdx) => (
                         <tr
                           key={c}
-                          className="border-b border-[#1A1715]/5 last:border-0 hover:bg-white transition-colors"
+                          className={`border-b border-[#1A1715]/5 last:border-0 hover:bg-white transition-colors ${
+                            rowIdx % 2 ? 'bg-[#FBF8F2]/40' : ''
+                          }`}
                         >
                           <td className="px-4 py-3 font-medium text-[#1A1715] whitespace-nowrap">
                             {c}
@@ -584,10 +608,10 @@ export default function AdminProductEdit() {
                                   }
                                   className={`w-20 rounded-lg px-2.5 py-1.5 text-sm font-medium outline-none border transition-colors ${
                                     val === 0
-                                      ? 'bg-rose-50/60 border-rose-300/50 text-rose-700'
+                                      ? 'bg-rose-50/70 border-rose-300/50 text-rose-700'
                                       : val < 5
-                                      ? 'bg-amber-50/60 border-amber-300/50 text-amber-800'
-                                      : 'bg-white border-[#1A1715]/15 text-[#1A1715] focus:border-[#1A1715]'
+                                      ? 'bg-amber-50/70 border-amber-300/50 text-amber-800'
+                                      : 'bg-white border-[#1A1715]/15 text-[#1A1715] focus:border-[#1A1715] focus:ring-4 focus:ring-[#C8A97E]/15'
                                   }`}
                                 />
                               </td>
@@ -602,17 +626,22 @@ export default function AdminProductEdit() {
             )
           )}
 
-          {/* 5. Product Details — admin editable spec rows */}
+          {/* 5. Product Details */}
           <Section
             title="Product Details"
             icon={ListPlus}
-            subtitle="Specs shown on the storefront's 'Product Details' block — Fabric, Fit, Care, Origin..."
+            subtitle="Specs shown on the storefront's 'Product Details' block — Fabric, Fit, Care, Origin…"
           >
             <div className="space-y-3">
               {form.details.length === 0 && (
-                <p className="text-xs text-[#1A1715]/45 italic">
-                  No detail rows yet. Add rows like "Fabric → 240 GSM cotton" — they'll render under Product Details on the storefront.
-                </p>
+                <div className="rounded-2xl border border-dashed border-[#1A1715]/20 p-6 text-center">
+                  <div className="h-10 w-10 mx-auto rounded-full bg-[#EBE4D8] flex items-center justify-center text-[#1A1715]/40 mb-3">
+                    <ListPlus size={16} />
+                  </div>
+                  <p className="text-xs text-[#1A1715]/55 italic">
+                    No detail rows yet. Add rows like "Fabric → 240 GSM cotton" — they'll render under Product Details on the storefront.
+                  </p>
+                </div>
               )}
 
               <AnimatePresence initial={false}>
@@ -624,25 +653,25 @@ export default function AdminProductEdit() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, height: 0, marginBottom: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="grid grid-cols-[24px_140px_1fr_72px] gap-2 items-center"
+                    className="group grid grid-cols-[20px_140px_1fr_96px] gap-2 items-center p-1 rounded-xl hover:bg-[#EBE4D8]/30 transition-colors"
                   >
-                    <div className="flex items-center justify-center text-[#1A1715]/25">
+                    <div className="flex items-center justify-center text-[#1A1715]/25 group-hover:text-[#1A1715]/50 transition-colors">
                       <GripVertical size={15} />
                     </div>
 
                     <input
                       type="text"
-                      placeholder="Label (e.g. Fabric)"
+                      placeholder="Label"
                       value={d.label}
                       onChange={(e) => updateDetail(idx, 'label', e.target.value)}
-                      className="bg-[#F7F3EC] border border-[#1A1715]/15 rounded-xl px-3 py-2 text-sm font-medium text-[#1A1715] outline-none focus:border-[#1A1715] focus:bg-white transition-colors placeholder:text-[#1A1715]/35"
+                      className="bg-[#F7F3EC] border border-[#1A1715]/15 rounded-xl px-3 py-2 text-sm font-medium text-[#1A1715] outline-none focus:border-[#1A1715] focus:bg-white focus:ring-4 focus:ring-[#C8A97E]/15 transition-all placeholder:text-[#1A1715]/35"
                     />
                     <input
                       type="text"
                       placeholder="Value (e.g. Premium Heavyweight Cotton Blend)"
                       value={d.value}
                       onChange={(e) => updateDetail(idx, 'value', e.target.value)}
-                      className="bg-[#F7F3EC] border border-[#1A1715]/15 rounded-xl px-3 py-2 text-sm font-medium text-[#1A1715] outline-none focus:border-[#1A1715] focus:bg-white transition-colors placeholder:text-[#1A1715]/35"
+                      className="bg-[#F7F3EC] border border-[#1A1715]/15 rounded-xl px-3 py-2 text-sm font-medium text-[#1A1715] outline-none focus:border-[#1A1715] focus:bg-white focus:ring-4 focus:ring-[#C8A97E]/15 transition-all placeholder:text-[#1A1715]/35"
                     />
 
                     <div className="flex items-center justify-end gap-1">
@@ -651,18 +680,18 @@ export default function AdminProductEdit() {
                         onClick={() => moveDetail(idx, -1)}
                         disabled={idx === 0}
                         title="Move up"
-                        className="h-8 w-8 rounded-lg text-[#1A1715]/50 hover:bg-[#EBE4D8] hover:text-[#1A1715] disabled:opacity-25 disabled:cursor-not-allowed transition-colors flex items-center justify-center text-base leading-none"
+                        className="h-8 w-8 rounded-lg text-[#1A1715]/60 hover:bg-[#EBE4D8] hover:text-[#1A1715] disabled:opacity-25 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
                       >
-                        ↑
+                        <ChevronUp size={14} />
                       </button>
                       <button
                         type="button"
                         onClick={() => moveDetail(idx, 1)}
                         disabled={idx === form.details.length - 1}
                         title="Move down"
-                        className="h-8 w-8 rounded-lg text-[#1A1715]/50 hover:bg-[#EBE4D8] hover:text-[#1A1715] disabled:opacity-25 disabled:cursor-not-allowed transition-colors flex items-center justify-center text-base leading-none"
+                        className="h-8 w-8 rounded-lg text-[#1A1715]/60 hover:bg-[#EBE4D8] hover:text-[#1A1715] disabled:opacity-25 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
                       >
-                        ↓
+                        <ChevronDown size={14} />
                       </button>
                       <button
                         type="button"
@@ -677,19 +706,18 @@ export default function AdminProductEdit() {
                 ))}
               </AnimatePresence>
 
-              <div className="pt-1">
+              <div className="pt-1 flex items-center gap-3 flex-wrap">
                 <button
                   type="button"
                   onClick={addDetail}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1A1715] text-[#F7F3EC] text-[10px] font-bold uppercase tracking-wider hover:bg-[#b33a3a] transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1A1715] text-[#F7F3EC] text-[10px] font-bold uppercase tracking-wider hover:bg-[#b33a3a] transition-colors shadow-sm"
                 >
                   <Plus size={13} /> Add Detail Row
                 </button>
+                <p className="text-[10px] text-[#1A1715]/40 italic">
+                  Empty rows are dropped on save. Order is preserved.
+                </p>
               </div>
-
-              <p className="text-[10px] text-[#1A1715]/40 pt-2">
-                Rows with an empty label or value are dropped when you save. Order is preserved.
-              </p>
             </div>
           </Section>
 
@@ -711,13 +739,14 @@ export default function AdminProductEdit() {
                       type="button"
                       key={c.slug}
                       onClick={() => toggleCategory(c.slug)}
-                      className={`px-4 py-2 rounded-full text-xs font-medium border transition-all ${
+                      className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium border transition-all ${
                         selected
                           ? 'bg-[#1A1715] text-[#F7F3EC] border-[#1A1715] shadow-md'
-                          : 'bg-[#F7F3EC] text-[#1A1715]/70 border-[#1A1715]/10 hover:border-[#1A1715]/30'
+                          : 'bg-[#F7F3EC] text-[#1A1715]/70 border-[#1A1715]/10 hover:border-[#1A1715]/30 hover:bg-white'
                       }`}
                     >
                       {c.label}
+                      {selected && <Check size={11} className="text-[#C8A97E]" />}
                     </button>
                   );
                 })}
@@ -728,74 +757,35 @@ export default function AdminProductEdit() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#1A1715]/10">
-              <label
-                className={`flex items-center justify-between p-4 rounded-2xl border cursor-pointer transition-all ${
-                  form.isActive
-                    ? 'bg-emerald-50/60 border-emerald-400/30'
-                    : 'bg-[#F7F3EC] border-[#1A1715]/10'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`h-9 w-9 rounded-xl flex items-center justify-center ${
-                      form.isActive
-                        ? 'bg-emerald-500/15 text-emerald-700'
-                        : 'bg-[#1A1715]/5 text-[#1A1715]/40'
-                    }`}
-                  >
-                    {form.isActive ? <Eye size={18} /> : <EyeOff size={18} />}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-[#1A1715]">Visible in Store</p>
-                    <p className="text-[11px] text-[#1A1715]/50">Customers can browse & buy</p>
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={form.isActive}
-                  onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                  className="w-5 h-5 accent-[#1A1715] rounded cursor-pointer"
-                />
-              </label>
-
-              <label
-                className={`flex items-center justify-between p-4 rounded-2xl border cursor-pointer transition-all ${
-                  form.isFeatured
-                    ? 'bg-[#C8A97E]/15 border-[#C8A97E]/40'
-                    : 'bg-[#F7F3EC] border-[#1A1715]/10'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`h-9 w-9 rounded-xl flex items-center justify-center ${
-                      form.isFeatured
-                        ? 'bg-[#C8A97E]/25 text-[#8f6c2e]'
-                        : 'bg-[#1A1715]/5 text-[#1A1715]/40'
-                    }`}
-                  >
-                    <Sparkles size={18} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-[#1A1715]">Feature on Homepage</p>
-                    <p className="text-[11px] text-[#1A1715]/50">Highlight in curated showcase</p>
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={form.isFeatured}
-                  onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
-                  className="w-5 h-5 accent-[#1A1715] rounded cursor-pointer"
-                />
-              </label>
+              <ToggleCard
+                active={form.isActive}
+                onToggle={(v) => setForm({ ...form, isActive: v })}
+                iconActive={Eye}
+                iconInactive={EyeOff}
+                title="Visible in Store"
+                description="Customers can browse & buy"
+                activeTone="emerald"
+              />
+              <ToggleCard
+                active={form.isFeatured}
+                onToggle={(v) => setForm({ ...form, isFeatured: v })}
+                iconActive={Sparkles}
+                iconInactive={Sparkles}
+                title="Feature on Homepage"
+                description="Highlight in curated showcase"
+                activeTone="gold"
+              />
             </div>
           </Section>
         </div>
 
         {/* ── RIGHT COLUMN ── */}
         <div className="sticky top-10 space-y-5 hidden lg:block">
-          <div className="bg-[#FCFAF5] border border-[#1A1715]/10 rounded-3xl p-5 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[#1A1715]/50 flex items-center gap-1.5">
+          <div className="relative bg-[#FCFAF5] border border-[#1A1715]/10 rounded-[2rem] p-5 shadow-sm overflow-hidden">
+            <div className="pointer-events-none absolute -top-12 -right-12 w-40 h-40 rounded-full bg-[#C8A97E]/10 blur-3xl" />
+
+            <div className="flex items-center justify-between mb-4 relative">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#1A1715]/60 flex items-center gap-1.5">
                 <Sparkles size={12} className="text-[#b33a3a]" /> Live Card Preview
               </p>
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#1A1715]/40">
@@ -803,8 +793,8 @@ export default function AdminProductEdit() {
               </span>
             </div>
 
-            <div className="rounded-2xl overflow-hidden border border-[#1A1715]/10 bg-[#F7F3EC]">
-              <div className="relative aspect-[4/5] bg-[#EBE4D8] overflow-hidden">
+            <div className="rounded-2xl overflow-hidden border border-[#1A1715]/10 bg-gradient-to-br from-[#F5EFE4] to-[#E5D9C5] relative">
+              <div className="relative aspect-[4/5] overflow-hidden">
                 {form.images[activeImageIdx] || form.images[0] ? (
                   <img
                     src={resolveImage(form.images[activeImageIdx] || form.images[0])}
@@ -823,7 +813,7 @@ export default function AdminProductEdit() {
 
                 <div className="absolute top-3 left-3 flex flex-col gap-1.5">
                   {form.isFeatured && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#1A1715] text-[#F7F3EC] text-[9px] font-bold uppercase tracking-wider shadow-md">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#1A1715] text-[#C8A97E] text-[9px] font-bold uppercase tracking-wider shadow-md">
                       <Sparkles size={9} /> Featured
                     </span>
                   )}
@@ -841,7 +831,7 @@ export default function AdminProductEdit() {
                 )}
               </div>
 
-              <div className="p-4">
+              <div className="p-4 bg-white">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-[#1A1715]/40">
                   {form.categories[0] || form.garmentType || 'Collection'}
                 </p>
@@ -878,9 +868,7 @@ export default function AdminProductEdit() {
               </div>
               <div className="p-3 rounded-xl bg-[#F7F3EC] border border-[#1A1715]/5">
                 <p className="text-[9px] font-bold uppercase tracking-widest text-[#1A1715]/40">Detail Rows</p>
-                <p className="font-serif text-lg text-[#1A1715] mt-0.5">
-                  {form.details.filter((d) => d.label.trim() && d.value.trim()).length}
-                </p>
+                <p className="font-serif text-lg text-[#1A1715] mt-0.5">{insights.validDetailRows}</p>
               </div>
             </div>
           </div>
@@ -898,13 +886,16 @@ function Section({ title, icon: Icon, subtitle, children }) {
       initial={{ opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      className="bg-[#FCFAF5] border border-[#1A1715]/10 rounded-3xl p-6 sm:p-8 space-y-5 shadow-sm"
+      className="relative bg-[#FCFAF5] border border-[#1A1715]/10 rounded-[2rem] p-6 sm:p-8 space-y-5 shadow-sm overflow-hidden"
     >
-      <div className="flex items-center justify-between border-b border-[#1A1715]/10 pb-4">
+      {/* ambient corner blob */}
+      <div className="pointer-events-none absolute -top-12 -right-12 w-40 h-40 rounded-full bg-[#C8A97E]/[0.06] blur-3xl" />
+
+      <div className="flex items-center justify-between border-b border-[#1A1715]/10 pb-4 relative">
         <div className="flex items-center gap-3">
           {Icon && (
-            <div className="h-9 w-9 rounded-xl bg-[#EBE4D8]/70 text-[#1A1715]/70 flex items-center justify-center">
-              <Icon size={17} />
+            <div className="h-10 w-10 rounded-2xl bg-[#EBE4D8]/80 text-[#1A1715]/70 flex items-center justify-center">
+              <Icon size={18} />
             </div>
           )}
           <div>
@@ -912,8 +903,9 @@ function Section({ title, icon: Icon, subtitle, children }) {
             {subtitle && <p className="text-xs text-[#1A1715]/50 mt-1">{subtitle}</p>}
           </div>
         </div>
+        <Sparkles size={12} className="text-[#C8A97E]/60" />
       </div>
-      {children}
+      <div className="relative">{children}</div>
     </motion.div>
   );
 }
@@ -927,9 +919,33 @@ function Input({ label, className = '', ...rest }) {
         </label>
       )}
       <input
-        className="w-full bg-[#F7F3EC] border border-[#1A1715]/15 rounded-xl px-4 py-2.5 text-sm font-medium text-[#1A1715] outline-none focus:border-[#1A1715] focus:bg-white transition-colors placeholder:text-[#1A1715]/35"
+        className="w-full bg-[#F7F3EC] border border-[#1A1715]/15 rounded-xl px-4 py-2.5 text-sm font-medium text-[#1A1715] outline-none focus:border-[#1A1715] focus:bg-white focus:ring-4 focus:ring-[#C8A97E]/15 transition-all placeholder:text-[#1A1715]/35"
         {...rest}
       />
+    </div>
+  );
+}
+
+function CurrencyInput({ label, className = '', ...rest }) {
+  return (
+    <div className={className}>
+      {label && (
+        <label className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-[#1A1715]/50">
+          {label}
+        </label>
+      )}
+      <div className="relative">
+        <IndianRupee
+          size={13}
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-[#1A1715]/40"
+        />
+        <input
+          type="number"
+          min="0"
+          className="w-full bg-[#F7F3EC] border border-[#1A1715]/15 rounded-xl pl-8 pr-4 py-2.5 text-sm font-medium text-[#1A1715] outline-none focus:border-[#1A1715] focus:bg-white focus:ring-4 focus:ring-[#C8A97E]/15 transition-all placeholder:text-[#1A1715]/35"
+          {...rest}
+        />
+      </div>
     </div>
   );
 }
@@ -941,9 +957,49 @@ function Textarea({ label, ...rest }) {
         {label}
       </label>
       <textarea
-        className="w-full bg-[#F7F3EC] border border-[#1A1715]/15 rounded-xl px-4 py-3 text-sm font-medium text-[#1A1715] outline-none focus:border-[#1A1715] focus:bg-white transition-colors placeholder:text-[#1A1715]/35 min-h-[104px] resize-y"
+        className="w-full bg-[#F7F3EC] border border-[#1A1715]/15 rounded-xl px-4 py-3 text-sm font-medium text-[#1A1715] outline-none focus:border-[#1A1715] focus:bg-white focus:ring-4 focus:ring-[#C8A97E]/15 transition-all placeholder:text-[#1A1715]/35 min-h-[104px] resize-y"
         {...rest}
       />
     </div>
+  );
+}
+
+function ToggleCard({ active, onToggle, iconActive: IconA, iconInactive: IconI, title, description, activeTone = 'emerald' }) {
+  const tones = {
+    emerald: { bg: 'bg-emerald-50/70 border-emerald-400/40', iconBg: 'bg-emerald-500/15 text-emerald-700', dot: 'bg-emerald-500' },
+    gold:    { bg: 'bg-[#C8A97E]/15 border-[#C8A97E]/40',    iconBg: 'bg-[#C8A97E]/25 text-[#8f6c2e]',    dot: 'bg-[#C8A97E]' },
+  };
+  const tone = tones[activeTone];
+  const Icon = active ? IconA : IconI;
+
+  return (
+    <label
+      className={`flex items-center justify-between p-4 rounded-2xl border cursor-pointer transition-all ${
+        active ? tone.bg : 'bg-[#F7F3EC] border-[#1A1715]/10 hover:bg-white'
+      }`}
+    >
+      <div className="flex items-center gap-3 min-w-0">
+        <div
+          className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${
+            active ? tone.iconBg : 'bg-[#1A1715]/5 text-[#1A1715]/40'
+          }`}
+        >
+          <Icon size={18} />
+        </div>
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-[#1A1715] flex items-center gap-1.5">
+            {title}
+            {active && <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />}
+          </p>
+          <p className="text-[11px] text-[#1A1715]/55 truncate">{description}</p>
+        </div>
+      </div>
+      <input
+        type="checkbox"
+        checked={active}
+        onChange={(e) => onToggle(e.target.checked)}
+        className="w-5 h-5 accent-[#1A1715] rounded cursor-pointer shrink-0"
+      />
+    </label>
   );
 }
